@@ -1,0 +1,54 @@
+@font-face {
+  font-family: Overpass;
+  src: url('@fontsource-variable/overpass/files/overpass-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: DirectoryFallback;
+  src: local('Verdana');
+  size-adjust: 96%;
+  ascent-override: 101%;
+  descent-override: 25%;
+}
+:root {
+  --royal: #003594;
+  --gold: #ffb81c;
+  --paper: #fff;
+  --ink: #18283a;
+  --muted: #405267;
+  --wash: #ecf1f5;
+  --rule: #738396;
+  --divider: #cad4dd;
+  --good: #205839;
+  --good-bg: #e4f2e9;
+  --service: #684300;
+  --service-bg: #fff1ce;
+  --out: #842833;
+  --out-bg: #fbe8eb;
+  --unit: 0.25rem;
+  --space: 0.75rem;
+  --gutter: 1.5rem;
+  --radius: 4px;
+  --sheet-radius: 8px;
+  --sheet-shadow: 0 -6px 30px #18283a26;
+  --small: 0.875rem;
+  --body: 1rem;
+  --sub: 1.25rem;
+  --title: 2.4rem;
+  --display: 3.5rem;
+  --press: 120ms;
+  --feedback: 160ms;
+  --move: 220ms;
+  --sheet: 280ms;
+  --enter: cubic-bezier(0.23, 1, 0.32, 1);
+  --travel: cubic-bezier(0.45, 0, 0.25, 1);
+  --marker-layer: 2;
+  font:
+    normal 100%/1.45 Overpass,
+    DirectoryFallback,
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  font-variant-numeric: tabular-nums;
+}

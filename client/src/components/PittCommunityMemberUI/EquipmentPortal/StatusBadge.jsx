@@ -8,5 +8,5 @@ const CLASS_BY_STATUS = {
 };
 
 export default function StatusBadge({ status }) {
-  return <span className={CLASS_BY_STATUS[status] || 'badge badge-unknown'}>{status || 'Unknown'}</span>;
+  return <span className={CLASS_BY_STATUS[status] || 'badge badge-unknown'}><i aria-hidden="true" />{status || 'Unknown'}</span>;
 }

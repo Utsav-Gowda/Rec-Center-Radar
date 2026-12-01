@@ -177,9 +177,9 @@ test('selecting a search result opens the floor map on that machine\'s floor and
           : url === '/api/floors' ? { data: [floor2, floor4] } : { data: [rack, hack] },
   )));
   render(<App />);
-  await screen.findByRole('button', { name: 'Squat Rack, Weight Room' });
+  await screen.findByRole('button', { name: '1, Squat Rack, Weight Room' });
   expect(screen.getByLabelText('Map floor').value).toBe('floor-2');
-  fireEvent.click(await screen.findByRole('button', { name: 'Show Plate-Loaded Hack Squat 1 on floor map' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Show on map: Plate-Loaded Hack Squat 1' }));
   const outline = await screen.findByRole('button', { name: 'Plate-Loaded Hack Squat 1, Fitness Zone 402' });
   expect(screen.getByLabelText('Map floor').value).toBe('floor-4');
   expect(outline.getAttribute('aria-pressed')).toBe('true');

@@ -287,8 +287,8 @@ Vite. `client/.env.example` contains the format; do not append `/api` to the URL
 |-------|---------|--------------|
 | `server/` | `npm install` | Install server dependencies |
 | `server/` | `npm start` | Start the API server with its mounted routers on port 5000 |
-| `server/` | `npm run seed` | Replace floor/equipment data in a dedicated development database with sample data plus Floor 4 |
-| `server/` | `npm run seed:floor4` | Add or refresh only Floor 4 and its seeded machines; safe for the shared database |
+| `server/` | `npm run seed` | Initialize Floor 4 and add missing seeded machines |
+| `server/` | `npm run seed:floor4` | Add missing Floor 4 machines while preserving existing IDs and inspections |
 | `server/` | `npm test` | Test the API against disposable local MongoDB |
 | `client/` | `npm install` | Install client dependencies |
 | `client/` | `npm run dev` | Start the Vite dev server on port 5173 |
@@ -307,7 +307,7 @@ Vite. `client/.env.example` contains the format; do not append `/api` to the URL
 - **Subsystem folder structure:** Folders and router files exist for every subsystem, so teammates can work in parallel.
 - **Equipment search (US1):** Search by name, workout type, or muscle group, with name/category/floor results, spelling guidance for no matches, loading feedback, and retry on errors.
 - **React client:** The Equipment Portal renders equipment cards with status badges and a responsive layout. It builds successfully with Vite.
-- **Seed data:** `server/src/data/seedEquipment.js` supplies sample floors and machines. `npm run seed` replaces the configured database's Floor and Equipment collections; use a dedicated development database.
+- **Seed data:** The active catalog uses Floor 4. Cable Station 1 starts under maintenance and Treadmill 1 starts out of order for the class demo. The eight-machine sample catalog is a test fixture.
 - **Sign-in (US6):** Simulated Pitt Passport sign-in, cancel and failure messages, server sessions with sign-out, and employee-only tools enforced by the API.
 - **Registration (US7):** Validated equipment creation with server audit fields, and immediate search/map refresh after saving.
 - **Filters (US3):** Floor, room, category, and operational-condition filters with removable chips and Clear All.

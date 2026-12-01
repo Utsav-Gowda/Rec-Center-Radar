@@ -54,12 +54,9 @@ the integration test keep their fixed 8-item catalog.
 
 ## Loading the data
 
-- **Shared database (safe):** `npm run seed:floor4` from `server/`. It creates or
-  updates Floor 4 only, keeps existing room IDs, replaces only Floor 4 equipment
-  it created itself (`registeredBy: 'seed'`), and leaves everything else,
-  including employee-registered machines, untouched. It can be re-run.
-- **Fresh development database:** `npm run seed` now loads the sample floors plus
-  Floor 4. As before, it **replaces all Floor and Equipment records**.
+From `server/`, run `npm run seed` or `npm run seed:floor4` to add missing seeded machines. Both commands preserve existing machine IDs, conditions, notes and inspection history. The demo catalog contains Floor 4 only.
+
+Existing installations with both original sample floors can preview the one-time migration with `node src/data/archiveSampleFloors.js`. The approved catalog uses `--apply` to archive the original floor, machine and linked history documents in collections prefixed with `floor4-directory-v1_` inside one transaction. A completion record makes a retry safe. The shared Atlas database already has this migration.
 
 ## Verification
 
@@ -88,5 +85,5 @@ npm run build --prefix client
 - Floors 1 and 2 in the sample data still have no floor-plan image and show the
   labelled coordinate preview.
 - Machine positions come from a sketch, not a surveyed CAD drawing. Use US8
-  (relocation) or re-run `seed:floor4` after editing `seedFloor4.js` when the
+  (relocation) or update the existing machine explicitly when the
   floor changes.

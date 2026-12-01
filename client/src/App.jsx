@@ -17,6 +17,7 @@ const NOTICES = {
 export default function App() {
   // checking → signedOut ⇄ passport → signedIn (US6)
   const [phase, setPhase] = useState('checking');
+  const [reveal, setReveal] = useState(false);
   const [user, setUser] = useState(null);
   const [config, setConfig] = useState({});
   const [notice, setNotice] = useState(null);
@@ -81,7 +82,12 @@ export default function App() {
       <MockPittPassport
         demoPassword={config.demoPassword}
         onCancel={() => { setNotice(NOTICES.cancelled); setPhase('signedOut'); }}
-        onSignedIn={(signedIn) => { setUser(signedIn); setNotice(null); setPhase('signedIn'); }}
+        onSignedIn={(signedIn) => {
+          try {
+            setReveal(!sessionStorage.getItem('directory-revealed'));
+            sessionStorage.setItem('directory-revealed','1');
+          } catch { setReveal(false); }
+          setUser(signedIn); setNotice(null); setPhase('signedIn'); }}
       />
     );
   }
@@ -97,9 +103,9 @@ export default function App() {
   }
 
   return (
-    <main className="container">
+    <main className={reveal ? "container signed-in reveal" : "container signed-in"}>
       <header className="site-header site-header-signed-in">
-        <h1>Rec-Center Radar</h1>
+        <h1>Rec-Center Radar</h1><span className="building-name">Pitt Recreation and Wellness Center</span>
         <div className="account">
           <span>Signed in as <strong>{user.username}</strong></span>
           <button type="button" onClick={handleSignOut}>Sign out</button>
@@ -128,8 +134,9 @@ export default function App() {
           <RegisterEquipment employeeId={user.username} onCreated={registered} />
         </>
       ) : null}
-      <EquipmentPortal refreshKey={refreshKey} onShowOnMap={(item) => setMapFocus({ ...item, scrollToMap: true })} />
-      <FloorMap refreshKey={refreshKey} focusEquipment={mapFocus} />
+      <EquipmentPortal refreshKey={refreshKey} onShowOnMap={(item) => setMapFocus({ ...item, scrollToMap: true })}>
+      {known => <FloorMap refreshKey={refreshKey} focusEquipment={mapFocus} known={known} />}
+      </EquipmentPortal>
     </main>
   );
 }

@@ -76,7 +76,7 @@ test('npm run seed:floor4 is repeatable and leaves employee-registered equipment
     room: room._id, mapPosition: { x: 0.5, y: 0.5 }, registeredBy: 'demo-employee',
   });
   const second = await upsertFloor4();
-  assert.equal(second.removed, floor4Equipment.length);
+  assert.equal(second.added, 0);
   assert.equal(String(second.floor._id), String(first.floor._id));
   assert.equal(String(second.floor.rooms[0]._id), String(room._id));
   assert.equal(await Floor.countDocuments({ floorNumber: 4 }), 1);

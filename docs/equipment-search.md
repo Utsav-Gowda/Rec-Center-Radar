@@ -69,8 +69,7 @@ sample equipment:
 | `zzzzzz` | No-match message with spelling/search-term guidance |
 | Clear search | All eight sample machines |
 
-Use a dedicated database if loading the samples: `npm run seed` replaces all
-Floor and Equipment documents in the configured database.
+These eight examples are test fixtures. The active catalog and `npm run seed` use Floor 4. Try “Plate-Loaded Leg Press” on the shared site.
 
 ## Performance scope
 

@@ -182,12 +182,12 @@ test('Show on map hands the selected result to the floor map (US2) and is hidden
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response([placed, { ...cableMachine, floor: null }])));
   const onShowOnMap = vi.fn();
   const { rerender } = render(<EquipmentList onShowOnMap={onShowOnMap} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Show Squat Rack on floor map' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Show on map: Squat Rack' }));
   expect(onShowOnMap).toHaveBeenCalledWith(placed);
   // A machine without an assigned floor has nowhere to show.
-  expect(screen.queryByRole('button', { name: 'Show Cable Crossover Machine on floor map' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Show on map: Cable Crossover Machine' })).toBeNull();
   rerender(<EquipmentList />);
-  expect(screen.queryByRole('button', { name: /on floor map/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Show on map:/ })).toBeNull();
 });
 
 // US3: filters
@@ -257,4 +257,19 @@ test('US3: an empty filtered result explains how to recover', async () => {
   await screen.findByRole('heading', { name: 'Squat Rack' });
   await user.selectOptions(screen.getByLabelText('Operational condition'), 'Out of Order');
   await screen.findByText(/No equipment matches the selected filters/);
+});
+
+test('removing a floor keeps the selected room and reselecting a compatible floor preserves it', async () => {
+  const user = userEvent.setup();
+  const requests = filterApi();
+  vi.stubGlobal('fetch', requests);
+  render(<EquipmentList />);
+  await screen.findByRole('heading', {name:'Treadmill'});
+  await user.selectOptions(screen.getByLabelText('Floor'), 'f1');
+  await user.selectOptions(screen.getByLabelText('Room'), 'r1');
+  await user.click(screen.getByRole('button', {name:'Remove filter Floor: Floor 1 - Cardio'}));
+  await waitFor(() => expect(requests).toHaveBeenLastCalledWith('/api/equipment?room=r1',expect.any(Object)));
+  expect(screen.getByLabelText('Room').value).toBe('r1');
+  await user.selectOptions(screen.getByLabelText('Floor'), 'f1');
+  expect(screen.getByLabelText('Room').value).toBe('r1');
 });
