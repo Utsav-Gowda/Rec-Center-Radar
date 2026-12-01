@@ -2,6 +2,7 @@ import React from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import RegisterEquipment from './RegisterEquipment.jsx';
+import { setSessionToken } from '../../auth.js';
 
 const floors = [
   { _id: 'floor-0', floorNumber: 0, rooms: [{ _id: 'room-0', name: 'Ground Room' }] },
@@ -9,7 +10,7 @@ const floors = [
 ];
 const reply = (data, status = 200) => ({ ok: status < 400, status, json: async () => data });
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); setSessionToken(null); });
 
 async function fillForm() {
   await screen.findByRole('button', { name: 'Register equipment' });
@@ -46,18 +47,20 @@ test('changing floors clears the assigned room and coordinates', async () => {
   expect(screen.getByRole('option', { name: 'Floor 0' })).toBeTruthy();
 });
 
-test('posts a demo-role request with normalized location and reports server audit fields', async () => {
-  const saved = { _id: 'new-machine', name: 'New Machine', registeredBy: 'demo-employee', createdAt: '2026-11-16T12:00:00Z' };
+test('posts with the signed-in session, normalized location, and reports server audit fields', async () => {
+  setSessionToken('employee-session-token-abcdefgh');
+  const saved = { _id: 'new-machine', name: 'New Machine', registeredBy: 'emp100', createdAt: '2026-11-16T12:00:00Z' };
   const fetchMock = vi.fn().mockResolvedValueOnce(reply({ data: floors })).mockResolvedValueOnce(reply({ data: saved }, 201));
   vi.stubGlobal('fetch', fetchMock);
   const created = vi.fn();
-  render(<RegisterEquipment onCreated={created} />);
+  render(<RegisterEquipment employeeId="emp100" onCreated={created} />);
   await fillForm();
   fireEvent.click(screen.getByRole('button', { name: 'Register equipment' }));
-  await screen.findByText(/Registered New Machine as demo-employee/);
+  await screen.findByText(/Registered New Machine as emp100/);
   const [url, options] = fetchMock.mock.calls[1];
   expect(url).toBe('/api/equipment');
-  expect(options.headers['X-Demo-Role']).toBe('employee');
+  expect(options.headers.Authorization).toBe('Bearer employee-session-token-abcdefgh');
+  expect(options.headers['X-Demo-Role']).toBeUndefined();
   const body = JSON.parse(options.body);
   expect(body.mapPosition).toEqual({ x: 0.25, y: 0.5 });
   expect(body.muscleGroups).toEqual(['Biceps', 'Back']);
@@ -70,7 +73,7 @@ test('keeps input and surfaces backend validation errors without reporting succe
   vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(reply({ data: floors }))
     .mockResolvedValueOnce(reply({ error: 'Check the highlighted fields.', errors: { room: 'Room does not belong to the selected floor.' } }, 400)));
   const created = vi.fn();
-  render(<RegisterEquipment onCreated={created} />);
+  render(<RegisterEquipment employeeId="emp100" onCreated={created} />);
   await fillForm();
   fireEvent.click(screen.getByRole('button', { name: 'Register equipment' }));
   await screen.findByText('Room does not belong to the selected floor.');

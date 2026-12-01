@@ -4,9 +4,10 @@ import { resolve } from 'node:path';
 import { URL } from 'node:url';
 import { transferableAbortController } from 'node:util';
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import EquipmentList from '../src/components/PittCommunityMemberUI/EquipmentPortal/EquipmentList.jsx';
 import App from '../src/App.jsx';
+import { setSessionToken } from '../src/auth.js';
 
 // This suite spans both packages. Run npm ci in client/ and server/ first.
 const serverRequire = createRequire(resolve('../server/package.json'));
@@ -19,6 +20,7 @@ const { floors, equipment } = serverRequire('./src/data/seedEquipment');
 const nativeFetch = globalThis.fetch;
 const serverProcess = serverRequire('node:process');
 const originalDemoMode = serverProcess.env.DEMO_EMPLOYEE_MODE;
+const originalPassword = serverProcess.env.MOCK_PASSPORT_PASSWORD;
 let database;
 let server;
 let origin;
@@ -40,19 +42,23 @@ afterEach(async () => {
   cleanup();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
-  if (mongoose.connection.readyState === 1) await Equipment.deleteMany({ registeredBy: 'demo-employee' });
+  setSessionToken(null);
+  if (mongoose.connection.readyState === 1) await Equipment.deleteMany({ registeredBy: 'stf200' });
 });
 
 afterAll(async () => {
   if (server) await new Promise((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
   await mongoose.disconnect();
   if (database) await database.stop();
-  if (originalDemoMode === undefined) delete serverProcess.env.DEMO_EMPLOYEE_MODE;
-  else serverProcess.env.DEMO_EMPLOYEE_MODE = originalDemoMode;
+  for (const [name, value] of [['DEMO_EMPLOYEE_MODE', originalDemoMode], ['MOCK_PASSPORT_PASSWORD', originalPassword]]) {
+    if (value === undefined) delete serverProcess.env[name];
+    else serverProcess.env[name] = value;
+  }
 });
 
-test('demo role → registration → shared database → refreshed search and map', async () => {
+test('Pitt Passport sign-in → demo employee mode → registration → shared database → refreshed search and map', async () => {
   serverProcess.env.DEMO_EMPLOYEE_MODE = 'true';
+  serverProcess.env.MOCK_PASSPORT_PASSWORD = 'pittdemo';
   // Exercise the direct API URLs used by the Pages build, without the Vite proxy.
   vi.stubEnv('VITE_API_BASE_URL', origin);
   vi.stubGlobal('AbortController', transferableAbortController().constructor);
@@ -61,7 +67,11 @@ test('demo role → registration → shared database → refreshed search and ma
     return nativeFetch(url, options);
   });
   render(<App />);
-  const role = await screen.findByRole('checkbox', { name: 'View as gym employee (demo)' });
+  fireEvent.click(await screen.findByRole('button', { name: 'Sign in with Pitt Passport' }));
+  fireEvent.change(await screen.findByLabelText('Pitt username'), { target: { value: 'stf200' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'pittdemo' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+  const role = await screen.findByRole('checkbox', { name: 'Use employee tools as stf200' });
   expect(screen.queryByRole('heading', { name: 'Register equipment' })).toBeNull();
   fireEvent.click(role);
   await screen.findByRole('button', { name: 'Register equipment' });
@@ -73,7 +83,7 @@ test('demo role → registration → shared database → refreshed search and ma
     ['X position (%) (required)', '25'], ['Y position (%) (required)', '50'],
   ]) fireEvent.change(screen.getByLabelText(name), { target: { value } });
   fireEvent.click(screen.getByRole('button', { name: 'Register equipment' }));
-  await screen.findByText(/Registered Sprint Registration Machine as demo-employee/);
+  await screen.findByText(/Registered Sprint Registration Machine as stf200/);
   const searchResults = await screen.findByRole('list', { name: 'Equipment results' });
   await within(searchResults).findByRole('heading', { name: 'Sprint Registration Machine' });
   const marker = await screen.findByRole('button', { name: 'Sprint Registration Machine, Weight Room' });
@@ -82,14 +92,21 @@ test('demo role → registration → shared database → refreshed search and ma
   expect(marker.getAttribute('aria-pressed')).toBe('true');
   expect(screen.getByLabelText('Map floor').value).toBe(String(floor._id));
   const stored = await Equipment.findOne({ name: 'Sprint Registration Machine' }).lean();
-  expect(stored.registeredBy).toBe('demo-employee');
+  expect(stored.registeredBy).toBe('stf200');
   expect(Number.isFinite(Date.parse(stored.createdAt.toISOString()))).toBe(true);
 
   // A second client request sees the same persisted record, rather than browser-only state.
   const otherClient = await nativeFetch(`${origin}/api/equipment?q=Sprint%20Registration`);
   expect((await otherClient.json()).data[0]._id).toBe(String(stored._id));
   fireEvent.click(role);
-  expect(screen.queryByRole('heading', { name: 'Register equipment' })).toBeNull();
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Register equipment' })).toBeNull());
+
+  // After signing out, the old session can no longer write (US6 AC5).
+  const token = window.sessionStorage.getItem('rec-center-radar.session');
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+  await screen.findByRole('button', { name: 'Sign in with Pitt Passport' });
+  const reuse = await nativeFetch(`${origin}/api/auth/session`, { headers: { Authorization: `Bearer ${token}` } });
+  expect(reuse.status).toBe(401);
 });
 
 test('input → HTTP API → MongoDB → rendered cards satisfies all three acceptance examples', async () => {

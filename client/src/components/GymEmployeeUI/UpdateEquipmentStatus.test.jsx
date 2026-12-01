@@ -2,13 +2,17 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import UpdateEquipmentStatus from './UpdateEquipmentStatus.jsx';
+import { setSessionToken } from '../../auth.js';
 
 describe('UpdateEquipmentStatus (US5)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    setSessionToken(null);
   });
 
-  it('pre-fills equipment note and submits PATCH status update with employee header', async () => {
+  it('pre-fills equipment note and submits PATCH status update with the signed-in session', async () => {
+    setSessionToken('employee-session-token-abcdefgh');
     const mockItems = [
       {
         _id: 'eq1',
@@ -62,6 +66,6 @@ describe('UpdateEquipmentStatus (US5)', () => {
 
     const patchCall = fetchMock.mock.calls.find(([, opts]) => opts?.method === 'PATCH');
     expect(patchCall[0]).toContain('/api/equipment/eq2/status');
-    expect(patchCall[1].headers['x-demo-role']).toBe('employee');
+    expect(patchCall[1].headers.Authorization).toBe('Bearer employee-session-token-abcdefgh');
   });
 });

@@ -96,3 +96,59 @@ input:focus-visible, button:focus-visible, select:focus-visible { outline: 3px s
 .equipment-filters select { border: 1px solid #8895a7; border-radius: 6px; padding: 8px; font: inherit; }
 .active-filters { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 12px; }
 .filter-chip { border-radius: 999px; }
+
+/* US6 sign-in. Pitt royal blue and gold; the simulated Passport page uses its own
+   chrome so it reads as a separate service, with a visible demo label. */
+:root { --pitt-blue: #003594; --pitt-gold: #ffb81c; --pitt-blue-deep: #00205b; }
+
+.landing { min-height: calc(100vh - 24px); display: grid; align-content: center; justify-items: start; gap: 28px; padding: 24px 0;
+  grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .landing { grid-template-columns: 260px minmax(0, 1fr); align-items: center; gap: 48px; } }
+.landing-radar { width: 180px; height: 180px; }
+@media (min-width: 760px) { .landing-radar { width: 260px; height: 260px; } }
+.radar-ring { fill: none; stroke: var(--pitt-blue); stroke-width: 1.5; opacity: 0.35; }
+.radar-ring:first-child { fill: #fff; opacity: 1; stroke-opacity: 0.5; }
+.radar-axis { stroke: var(--pitt-blue); stroke-width: 1; opacity: 0.18; }
+.radar-beam { fill: var(--pitt-blue); opacity: 0.16; }
+.radar-sweep { transform-origin: 100px 100px; animation: radar-sweep 6s linear infinite; }
+.radar-blip { fill: var(--pitt-gold); stroke: var(--pitt-blue-deep); stroke-width: 1.5; }
+.radar-blip-dim { opacity: 0.6; }
+@keyframes radar-sweep { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .radar-sweep { animation: none; } }
+
+.landing-copy { max-width: 34rem; }
+.landing-copy h1 { margin: 0; font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1; letter-spacing: -0.02em; color: var(--pitt-blue-deep); }
+.landing-lede { margin: 14px 0 24px; font-size: 1.15rem; line-height: 1.5; color: #333; }
+.landing-fine { margin: 12px 0 0; font-size: 0.9rem; color: #555; }
+.landing-notice { margin: 0 0 20px; padding: 10px 14px; border-radius: 6px; line-height: 1.4; }
+.landing-notice-error { background: #fbe4e4; color: #7c1616; border-left: 4px solid #a51d2d; }
+.landing-notice-info { background: #e8eef9; color: var(--pitt-blue-deep); border-left: 4px solid var(--pitt-blue); }
+.passport-button { background: var(--pitt-blue); color: #fff; border: 0; border-bottom: 4px solid var(--pitt-gold);
+  padding: 14px 22px; font-size: 1.05rem; font-weight: 600; border-radius: 4px; }
+.passport-button:hover:not(:disabled) { background: var(--pitt-blue-deep); }
+
+.site-header-signed-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.account { display: flex; align-items: center; gap: 12px; font-size: 0.95rem; }
+.account button { padding: 6px 12px; }
+.employee-mode { margin: 16px 0; padding: 12px 16px; border: 1px solid #cbd4df; border-left: 4px solid var(--pitt-gold); border-radius: 6px; background: #fff; }
+.employee-mode legend { font-weight: 600; padding: 0 4px; }
+fieldset.employee-mode p { margin: 6px 0 0; color: #555; font-size: 0.9rem; }
+
+.passport-page { min-height: 100vh; background: #e9edf3; color: #1a1a1a; }
+.passport-band { display: flex; align-items: center; gap: 12px; padding: 14px 20px; background: var(--pitt-blue); border-bottom: 4px solid var(--pitt-gold); color: #fff; }
+.passport-wordmark { font-size: 1.25rem; font-weight: 700; letter-spacing: 0.01em; }
+.passport-sim-tag { padding: 2px 10px; border-radius: 999px; background: var(--pitt-gold); color: var(--pitt-blue-deep); font-size: 0.8rem; font-weight: 700; }
+.passport-main { display: flex; justify-content: center; padding: 40px 16px; }
+.passport-card { width: 100%; max-width: 400px; background: #fff; padding: 28px 28px 24px; border-radius: 4px; box-shadow: 0 1px 0 #c5cdd8, 0 8px 24px #00205b14; }
+.passport-card h1 { margin: 0; font-size: 1.6rem; color: var(--pitt-blue-deep); }
+.passport-for { margin: 2px 0 16px; color: #555; }
+.passport-warning { margin: 0 0 16px; padding: 10px 12px; background: #fff6dd; border: 1px solid #f0d58a; border-radius: 4px; font-size: 0.9rem; line-height: 1.4; }
+.passport-error { margin: 0 0 12px; padding: 10px 12px; background: #fbe4e4; color: #7c1616; border-radius: 4px; font-size: 0.95rem; }
+.passport-card label { display: block; margin: 14px 0 4px; font-weight: 600; }
+.passport-card input { width: 100%; padding: 10px 12px; border: 1px solid #8895a7; border-radius: 4px; font: inherit; }
+.passport-hint { margin: 4px 0 0; font-size: 0.85rem; color: #555; }
+.passport-hint code { padding: 1px 6px; background: #eef1f5; border-radius: 3px; font-size: 0.95em; }
+.passport-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.passport-submit { background: var(--pitt-blue); color: #fff; border-color: var(--pitt-blue); font-weight: 600; padding: 10px 24px; }
+.passport-submit:hover:not(:disabled) { background: var(--pitt-blue-deep); }
+.passport-cancel { background: transparent; }

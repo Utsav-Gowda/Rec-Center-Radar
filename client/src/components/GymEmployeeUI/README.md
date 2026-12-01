@@ -1,10 +1,11 @@
 # Gym Employee UI
 
-`RegisterEquipment.jsx` implements the US7 registration form and displays field
-validation and the saved demo employee ID/timestamp. `App.jsx` renders it only
-when the API explicitly enables demo mode and the user selects the employee
-role. The API independently checks that demo role before accepting a POST.
+`RegisterEquipment.jsx` (US7) and `UpdateEquipmentStatus.jsx` (US5) are the
+employee tools. `App.jsx` renders them only for a signed-in account that the API
+reports as an employee (US6): a username listed in `EMPLOYEE_USERNAMES`, or a
+session that turned on demo employee mode while the server allows it.
 
-This is a role simulation, not Pitt Passport authentication. US6 must replace it
-with actual employee authentication/authorization. See
-[registration documentation](../../../../docs/equipment-registration.md).
+Both components send the signed-in session with `authHeaders()` from
+`src/auth.js`. The API checks the session on every write, so hiding the UI is
+not the only protection. Writes are recorded under the signed-in Pitt username.
+See [sign-in documentation](../../../../docs/sign-in.md).

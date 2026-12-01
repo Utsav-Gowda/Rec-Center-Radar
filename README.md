@@ -84,12 +84,37 @@ does not mount the API routers.
 | `GET /api/health` | Reports API and database status |
 | `GET /api/equipment` | Lists equipment with resolved floor and room names |
 | `GET /api/equipment?q=Biceps` | Searches names, workout types, and muscle groups (US1) |
-| `POST /api/equipment` | Registers equipment when demo mode is explicitly enabled and the caller selects the demo employee role (US7) |
+| `POST /api/equipment` | Registers equipment; requires a signed-in employee session (US6, US7) |
+| `PATCH /api/equipment/:id/status` | Updates mechanical condition; requires a signed-in employee session (US5, US6) |
 | `GET /api/floors` | Lists existing floors and their rooms |
-| `GET /api/auth/demo` | Reports whether the demo role switch is enabled; does not authenticate anyone |
+| `GET /api/auth/config` | What the sign-in pages need: provider, demo password, whether demo employee mode is on (US6) |
+| `POST /api/auth/passport` | Simulated Pitt Passport sign-in; returns a session token, or 401 if sign-in did not complete (US6) |
+| `GET /api/auth/session` | The signed-in user, or 401 (US6) |
+| `PUT /api/auth/session/employee-mode` | Turns demo employee mode on or off for this session (US6) |
+| `POST /api/auth/logout` | Ends the session (US6) |
+| `GET /api/auth/demo` | Reports whether demo employee mode is enabled |
 | `/api/reports` | Mounted placeholder returning HTTP 501 |
 | `/api/announcements` | Mounted placeholder returning HTTP 501 |
-| Other `/api/auth` routes | Mounted placeholders returning HTTP 501 |
+
+### Sign in with Pitt credentials (US6)
+
+Opening the site shows **Sign in with Pitt Passport**. It goes to a simulated
+Pitt Passport page, clearly labeled as a stand-in for the class demo. Enter any
+Pitt-style username (letters then numbers, like `abc123`) and the demo password
+shown on the page (`pittdemo` unless `MOCK_PASSPORT_PASSWORD` changes it). Don't
+enter a real Pitt password. Rec-Center Radar never creates its own accounts or
+passwords, and stores only the username and a hashed session token.
+
+A wrong password, a malformed username, or **Cancel** returns no access and says
+that sign-in did not complete. After signing in, the whole app is available.
+**Sign out** deletes the session on the server, so the app and every protected
+API need a fresh sign-in.
+
+Employee tools (status updates and registration) appear only for employees:
+usernames listed in `EMPLOYEE_USERNAMES`, or, when `DEMO_EMPLOYEE_MODE=true`,
+anyone who turns on **Demo employee mode** after signing in. The API checks the
+session on every employee request, and records the signed-in username as the
+employee ID. See [sign-in documentation](docs/sign-in.md).
 
 ### Equipment search (US1)
 
@@ -129,22 +154,18 @@ Each equipment card displays an unambiguous condition badge (`Operational`, `Und
 
 ### Update equipment mechanical condition (US5)
 
-When `DEMO_EMPLOYEE_MODE=true` is enabled and **View as gym employee (demo)** is selected, the employee panel includes **Update equipment mechanical condition**. Select a machine from the catalog, choose `Operational`, `Under Maintenance`, or `Out of Order`, and optionally attach or edit a maintenance note. Submitting sends `PATCH /api/equipment/:id/status`, updates the equipment record and `lastVerifiedAt` timestamp, writes an immutable `StatusUpdate` audit log with the employee ID, and propagates the updated status to connected visitors within 5 seconds.
+When you are signed in as an employee (see US6), the employee panel includes **Update equipment mechanical condition**. Select a machine from the catalog, choose `Operational`, `Under Maintenance`, or `Out of Order`, and optionally attach or edit a maintenance note. Submitting sends `PATCH /api/equipment/:id/status`, updates the equipment record and `lastVerifiedAt` timestamp, writes an immutable `StatusUpdate` audit log with the employee ID, and propagates the updated status to connected visitors within 5 seconds.
 
-### Equipment registration (US7) and demo roles
+### Equipment registration (US7)
 
-Enable `DEMO_EMPLOYEE_MODE=true` on an API connected to a dedicated demo
-database. The frontend then shows **View as gym employee (demo)**. The community
-member view can search and view map positions; selecting the employee role adds
-the registration form. Enter a name, category, workout type, floor, room, and
-X/Y location percentages. Muscle groups are optional. Successful registration
-stores `registeredBy: demo-employee` and the server timestamp, then refreshes
-search and the map preview.
+Signed-in employees (see US6) get the registration form. Community members can
+search and view map positions only. Enter a name, category, workout type, floor,
+room, and X/Y location percentages. Muscle groups are optional. Successful
+registration stores the employee's username as `registeredBy` with the server
+timestamp, then refreshes search and the map preview.
 
-The role switch is a proof of concept, not authentication. Anyone able to reach
-an API with demo mode enabled can select the employee role. The server disables
-demo writes by default. US6 must replace this with real employee identity and
-permissions before using it for actual employee access.
+With `DEMO_EMPLOYEE_MODE=true`, any signed-in visitor can turn on employee tools
+for their own session, so use it only with a dedicated demo database.
 
 The **Equipment map preview** shows numbered equipment positions and uses a
 floor-plan image when one is available. When an image is missing, it clearly
@@ -220,7 +241,9 @@ Open `server/.env` and fill in:
 | `MONGODB_URI` | Yes | `mongodb+srv://<user>:<password>@<cluster>.mongodb.net/rec-center-radar` | Get this from a teammate or from Atlas: **Connect → Drivers** |
 | `PORT` | No | `5000` | Local default; match it with the frontend proxy target. Render supplies its own port |
 | `CLIENT_ORIGIN` | No | `http://localhost:5173` | Comma-separated browser origins allowed by the API |
-| `DEMO_EMPLOYEE_MODE` | No | `false` | Set to `true` only to enable simulated employee registration against demo data |
+| `DEMO_EMPLOYEE_MODE` | No | `false` | Set to `true` to let any signed-in user turn on demo employee mode. Use only with demo data |
+| `EMPLOYEE_USERNAMES` | No | `emp100` | Comma-separated usernames that always get employee tools |
+| `MOCK_PASSPORT_PASSWORD` | No | `pittdemo` | Shared password for the simulated Pitt Passport. Shown on the sign-in page, so not a secret |
 
 In MongoDB Atlas, go to **Network Access** and add your current IP address. If your IP is not on the list, the server times out after 10 seconds.
 
@@ -285,17 +308,18 @@ Vite. `client/.env.example` contains the format; do not append `/api` to the URL
 - **Equipment search (US1):** Search by name, workout type, or muscle group, with name/category/floor results, spelling guidance for no matches, loading feedback, and retry on errors.
 - **React client:** The Equipment Portal renders equipment cards with status badges and a responsive layout. It builds successfully with Vite.
 - **Seed data:** `server/src/data/seedEquipment.js` supplies sample floors and machines. `npm run seed` replaces the configured database's Floor and Equipment collections; use a dedicated development database.
-- **Registration (US7):** Demo role selection, validated equipment creation with server audit fields, and immediate search/map refresh after saving.
+- **Sign-in (US6):** Simulated Pitt Passport sign-in, cancel and failure messages, server sessions with sign-out, and employee-only tools enforced by the API.
+- **Registration (US7):** Validated equipment creation with server audit fields, and immediate search/map refresh after saving.
 - **Filters (US3):** Floor, room, category, and operational-condition filters with removable chips and Clear All.
 - **Floor map (US2):** **Show on map** from search opens the machine's floor and outlines its footprint, with zoom for phones. Floor 4 is fully mapped with a floor-plan SVG and 78 seeded machines.
-- **API and UI tests:** Search, registration, demo permissions, API/proxy configuration, and browser CORS preflight are tested. Combined React/HTTP/MongoDB tests verify persistence and search/map refresh using disposable databases, without seeding Atlas.
+- **API and UI tests:** Search, registration, sign-in, sessions, employee permissions, API/proxy configuration, and browser CORS preflight are tested. Combined React/HTTP/MongoDB tests verify persistence and search/map refresh using disposable databases, without seeding Atlas.
 - **Pages deployment configuration:** CI builds the repository-relative static site and deploys successful `main` pushes. One-time Pages activation and Render CORS settings are required; see [setup and verification](docs/github-pages.md).
 - **Diagram draft:** The existing deployment diagram is in `docs/`. Final deployment and component diagrams and the editable `.drawio` source will be added separately; see [diagram documentation](docs/README.md).
 
 ### What does not work yet
 
-- **Remaining subsystem APIs:** Real authentication, reports, and announcements remain unimplemented. The demo capability endpoint is not a sign-in endpoint.
-- **Pitt Passport SSO:** Not connected. Demo registrations use the fixed `demo-employee` identity rather than a real employee ID; US6 must replace the simulation.
+- **Remaining subsystem APIs:** Reports and announcements remain unimplemented.
+- **Real Pitt Passport SSO:** The sign-in page is simulated. Connecting the real service needs the university to register the app; see [sign-in documentation](docs/sign-in.md#moving-to-real-pitt-passport).
 - **WebSockets / live status updates:** Not implemented. Users have to refresh to see status changes.
 - **Other employee workflows and Report Portal:** Status changes, relocation, and reporting are not implemented here.
 - **Other floor plans:** Only Floor 4 has a floor-plan image and machine footprints. The sample Floors 1 and 2 still show the labelled coordinate preview.

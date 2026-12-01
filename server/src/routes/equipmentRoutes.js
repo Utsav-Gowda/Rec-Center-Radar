@@ -6,7 +6,7 @@ const express = require('express');
 const Equipment = require('../models/Equipment');
 // Population also needs the Floor model when server.js is the entry point.
 require('../models/Floor');
-const requireDemoEmployee = require('../middleware/requireDemoEmployee');
+const { requireEmployee } = require('../middleware/requireAuth');
 const equipmentResponse = require('../utils/equipmentResponse');
 const validateRegistration = require('../utils/validateEquipmentRegistration');
 
@@ -73,7 +73,7 @@ router.get('/', async (req, res) => {
 });
 
 // US5. Authorized gym employees update mechanical condition and attach optional notes (FR4, FR6, FR10).
-router.patch('/:id/status', requireDemoEmployee, async (req, res, next) => {
+router.patch('/:id/status', requireEmployee, async (req, res, next) => {
   const { id } = req.params;
   if (!mongoose.isValidObjectId(id)) {
     return res.status(400).json({ error: 'Invalid equipment ID.' });
@@ -133,7 +133,7 @@ router.patch('/:id/status', requireDemoEmployee, async (req, res, next) => {
 });
 
 // US7. Audit identity and timestamps come from the server, never from the body.
-router.post('/', requireDemoEmployee, async (req, res, next) => {
+router.post('/', requireEmployee, async (req, res, next) => {
   const { data, errors } = validateRegistration(req.body);
   if (Object.keys(errors).length) {
     return res.status(400).json({ error: 'Check the highlighted fields.', errors });

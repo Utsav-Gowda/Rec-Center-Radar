@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { apiUrl } from '../../api.js';
+import { authHeaders } from '../../auth.js';
 
 const EMPTY_FORM = { name: '', category: '', workoutType: '', muscleGroups: '', floor: '', room: '', x: '', y: '' };
 
-export default function RegisterEquipment({ onCreated }) {
+export default function RegisterEquipment({ employeeId, onCreated }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [floors, setFloors] = useState([]);
   const [floorState, setFloorState] = useState('loading');
@@ -59,7 +60,7 @@ export default function RegisterEquipment({ onCreated }) {
     try {
       const response = await fetch(apiUrl('/api/equipment'), {
         method: 'POST', signal: controller.signal,
-        headers: { 'Content-Type': 'application/json', 'X-Demo-Role': 'employee' },
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify({
           name: form.name.trim(), category: form.category.trim(), workoutType: form.workoutType.trim(),
           muscleGroups: form.muscleGroups.split(',').map((group) => group.trim()).filter(Boolean),
@@ -91,7 +92,7 @@ export default function RegisterEquipment({ onCreated }) {
   return (
     <section className="employee-panel" aria-labelledby="register-heading">
       <h2 id="register-heading">Register equipment</h2>
-      <p>Demo employee ID: <strong>demo-employee</strong></p>
+      {employeeId ? <p>Employee ID: <strong>{employeeId}</strong></p> : null}
       {floorState === 'loading' ? <p role="status">Loading floors…</p> : null}
       {floorState === 'error' ? <p role="alert">Could not load floors. <button onClick={() => setFloorAttempt((value) => value + 1)}>Retry floors</button></p> : null}
       {floorState === 'ready' && floors.length === 0 ? <p>No floors are configured yet. Add the demo floors before registering equipment.</p> : null}
