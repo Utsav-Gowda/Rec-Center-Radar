@@ -3,7 +3,7 @@ import EquipmentList from './EquipmentList.jsx';
 import { apiUrl } from '../../../api.js';
 
 // Equipment Portal: server status line + the equipment list.
-export default function EquipmentPortal({ refreshKey = 0, onShowOnMap = null }) {
+export default function EquipmentPortal({ refreshKey = 0, onShowOnMap = null, children }) {
   const [health, setHealth] = useState('checking...');
 
   useEffect(() => {
@@ -13,8 +13,8 @@ export default function EquipmentPortal({ refreshKey = 0, onShowOnMap = null }) 
 
   return (
     <section>
+      <EquipmentList refreshKey={refreshKey} onShowOnMap={onShowOnMap}>{children}</EquipmentList>
       <p className="status-line"><strong>Status:</strong> {health}</p>
-      <EquipmentList refreshKey={refreshKey} onShowOnMap={onShowOnMap} />
     </section>
   );
 }

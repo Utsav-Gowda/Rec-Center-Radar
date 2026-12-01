@@ -86,7 +86,7 @@ test('Pitt Passport sign-in → demo employee mode → registration → shared d
   await screen.findByText(/Registered Sprint Registration Machine as stf200/);
   const searchResults = await screen.findByRole('list', { name: 'Equipment results' });
   await within(searchResults).findByRole('heading', { name: 'Sprint Registration Machine' });
-  const marker = await screen.findByRole('button', { name: 'Sprint Registration Machine, Weight Room' });
+  const marker = await screen.findByRole('button', { name: /Sprint Registration Machine, Weight Room/ });
   expect(marker.style.left).toBe('25%');
   expect(marker.style.top).toBe('50%');
   expect(marker.getAttribute('aria-pressed')).toBe('true');
@@ -137,7 +137,7 @@ test('input → HTTP API → MongoDB → rendered cards satisfies all three acce
     expect(cards).toHaveLength(count);
     expect(within(cards[0]).getByRole('heading', { name: firstName })).toBeTruthy();
     for (const card of cards) {
-      expect(within(card).getByText(/^(Free Weights|Machines|Cardio) ·/)).toBeTruthy();
+      expect(within(card).getByText(/^(Free Weights|Machines|Cardio)(,|$)/)).toBeTruthy();
       expect(within(card).getByText(/Floor [12] -/)).toBeTruthy();
     }
     console.info(`${query}: ${duration.toFixed(1)} ms from input to rendered results (local MongoDB + HTTP + DOM)`);

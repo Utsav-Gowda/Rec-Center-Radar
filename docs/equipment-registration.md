@@ -84,10 +84,7 @@ Open `http://localhost:5173`:
    map floor, and highlighted marker. Search for its name to confirm retrieval.
 6. Turn demo employee mode off and confirm registration controls disappear.
 
-If no floors exist, the form explains that location data is needed. The seed
-command can populate a dedicated empty demo database, but it **replaces all Floor
-and Equipment records** in the configured database. Do not run it against data
-the team needs to keep.
+If no floors exist, run `npm run seed` in `server/` to initialize Floor 4 and its machines. Existing registered machines and inspection history are preserved.
 
 ## Automated verification
 

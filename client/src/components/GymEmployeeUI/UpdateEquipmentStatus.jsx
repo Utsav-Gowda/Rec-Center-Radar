@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import StatusBadge from '../PittCommunityMemberUI/EquipmentPortal/StatusBadge.jsx';
 import { apiUrl } from '../../api.js';
 import { authHeaders } from '../../auth.js';
 
@@ -12,7 +13,7 @@ export default function UpdateEquipmentStatus({ refreshKey = 0, onUpdated }) {
   const [loadError, setLoadError] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
-  const [successMessage, setSuccessMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -43,7 +44,7 @@ export default function UpdateEquipmentStatus({ refreshKey = 0, onUpdated }) {
     setSelectedId(nextId);
     setSubmitError('');
     setFieldErrors({});
-    setSuccessMessage('');
+    setSuccessMessage(null);
     const chosen = items.find((entry) => entry._id === nextId);
     if (chosen) {
       setStatus(chosen.status || 'Operational');
@@ -58,7 +59,7 @@ export default function UpdateEquipmentStatus({ refreshKey = 0, onUpdated }) {
     setSubmitting(true);
     setSubmitError('');
     setFieldErrors({});
-    setSuccessMessage('');
+    setSuccessMessage(null);
 
     try {
       const response = await fetch(apiUrl(`/api/equipment/${selectedId}/status`), {
@@ -80,7 +81,7 @@ export default function UpdateEquipmentStatus({ refreshKey = 0, onUpdated }) {
       setItems((prev) => prev.map((entry) => (entry._id === updated._id ? updated : entry)));
       setStatus(updated.status);
       setStatusNote(updated.statusNote || '');
-      setSuccessMessage(`Updated ${updated.name} to ${updated.status}.`);
+      setSuccessMessage({name:updated.name,status:updated.status});
       if (onUpdated) onUpdated(updated);
     } catch {
       setSubmitError('Could not reach server to update status.');
@@ -140,7 +141,7 @@ export default function UpdateEquipmentStatus({ refreshKey = 0, onUpdated }) {
           {fieldErrors.statusNote ? <p role="alert" className="field-error">{fieldErrors.statusNote}</p> : null}
 
           {submitError ? <p role="alert" className="field-error">{submitError}</p> : null}
-          {successMessage ? <p role="status" className="success-message">{successMessage}</p> : null}
+          {successMessage ? <p role="status" className="success-message"><StatusBadge status={successMessage.status} /> Updated {successMessage.name} to {successMessage.status}.</p> : null}
 
           <button type="submit">
             {submitting ? 'Updating status…' : 'Update equipment status'}

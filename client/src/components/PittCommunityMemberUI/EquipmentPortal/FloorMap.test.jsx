@@ -26,7 +26,7 @@ test('shows stored coordinates and selection, and clearly labels a missing floor
   const item = { _id: 'machine', name: 'Cable Machine', category: 'Machines', floor, room: { name: 'Weight Room' }, mapPosition: { x: 0.25, y: 0.5 } };
   stubCatalog([floor], [item]);
   render(<FloorMap />);
-  const marker = await screen.findByRole('button', { name: 'Cable Machine, Weight Room' });
+  const marker = await screen.findByRole('button', { name: '1, Cable Machine, Weight Room' });
   expect(marker.style.left).toBe('25%');
   expect(marker.style.top).toBe('50%');
   expect(screen.getByRole('option', { name: 'Floor 2' })).toBeTruthy();
@@ -34,7 +34,7 @@ test('shows stored coordinates and selection, and clearly labels a missing floor
   expect(screen.getByText(/not the actual floor layout/)).toBeTruthy();
   fireEvent.click(marker);
   expect(marker.getAttribute('aria-pressed')).toBe('true');
-  expect(screen.getByRole('status').textContent).toContain('Cable Machine · Machines · Floor 2 · Weight Room');
+  expect(screen.getByRole('status').textContent).toContain('Cable MachineMachines, Floor 2, Weight Room');
 });
 
 test('surfaces API failures rather than displaying an empty map as if loading succeeded', async () => {
@@ -49,7 +49,7 @@ test('a selected search result opens its own floor and outlines its exact footpr
   stubCatalog([floor2, floor4], [squatRack, hackSquat, legPress]);
   const started = performance.now();
   const { rerender } = render(<FloorMap />);
-  await screen.findByRole('button', { name: 'Squat Rack, Weight Room' });
+  await screen.findByRole('button', { name: '1, Squat Rack, Weight Room' });
   expect(screen.getByLabelText('Map floor').value).toBe('floor-2');
 
   rerender(<FloorMap focusEquipment={{ ...hackSquat, scrollToMap: true }} />);
@@ -57,7 +57,7 @@ test('a selected search result opens its own floor and outlines its exact footpr
   expect(performance.now() - started).toBeLessThan(2000);
   expect(screen.getByLabelText('Map floor').value).toBe('floor-4');
   expect(screen.getByRole('img', { name: 'Floor plan for Floor 4 - Fitness Floor' }).getAttribute('src')).toBe('/floorplans/floor-4.svg');
-  expect(screen.queryByRole('button', { name: 'Squat Rack, Weight Room' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '1, Squat Rack, Weight Room' })).toBeNull();
 
   expect(outline.className).toBe('map-machine');
   expect(outline.getAttribute('aria-pressed')).toBe('true');
@@ -67,7 +67,7 @@ test('a selected search result opens its own floor and outlines its exact footpr
   expect(within(outline).getByText('Hack Squat')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Plate-Loaded Leg Press 1, Fitness Zone 402' }).getAttribute('aria-pressed')).toBe('false');
   expect(screen.getByRole('status').textContent)
-    .toBe('Plate-Loaded Hack Squat 1 · Plate-Loaded · Floor 4 - Fitness Floor · Fitness Zone 402 · Operational');
+    .toBe('Plate-Loaded Hack Squat 1Plate-Loaded, Floor 4 - Fitness Floor, Fitness Zone 402Operational');
   expect(document.querySelector('.map-callout').textContent).toBe('Plate-Loaded Hack Squat 1');
 });
 

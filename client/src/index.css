@@ -1,154 +1,784 @@
-:root { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: #1a1a1a; background: #f5f7fa; }
-* { box-sizing: border-box; }
-body { margin: 0; }
-img, svg { max-width: 100%; height: auto; }
+@import './styles/tokens.css';
+* {
+  box-sizing: border-box;
+}
+body,
+figure,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+input:not([type='checkbox']),
+select,
+summary {
+  min-height: 44px;
+}
+button,
+select,
+input:not([type='checkbox']) {
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  border-radius: var(--radius);
+  padding: 0.55rem 0.85rem;
+  max-width: 100%;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button {
+  color: var(--royal);
+  font-weight: 650;
+  transition: transform var(--press) var(--enter);
+}
+button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+button:disabled,
+select:disabled {
+  color: var(--muted);
+  background: var(--wash);
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid var(--royal);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled):hover,
+  summary:hover {
+    background: var(--wash);
+    color: var(--royal);
+  }
+}
+.primary,
+.passport-button,
+.passport-submit,
+.registration-form button[type='submit'] {
+  background: var(--royal);
+  color: white;
+  border-color: var(--royal);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.container {
+  --edge: max(1rem, calc((100% - 80rem) / 2));
+  padding-inline: var(--edge);
+}
+.site-header,
+.passport-band {
+  color: white;
+  background: var(--royal);
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.7rem var(--edge);
+  margin-inline: calc(-1 * var(--edge));
+  flex-wrap: wrap;
+}
+.site-header h1,
+.passport-wordmark {
+  font-size: var(--sub);
+  font-weight: 800;
+}
+.account {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: var(--small);
+}
+.account button {
+  color: white;
+  background: transparent;
+  border-color: #bccde7;
+}
+.employee-mode {
+  border: 0;
+  margin: 0.75rem 0;
+  padding: 0;
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: var(--small);
+  min-width: 0;
+}
+.employee-mode legend {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.employee-mode label {
+  min-height: 44px;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.employee-mode input {
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--royal);
+}
+.directory {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 1fr);
+  align-items: end;
+  gap: 0.7rem 2rem;
+  margin-block: 1rem 2rem;
+}
+.directory > h2 {
+  grid-column: 1/-1;
+  font-size: var(--display);
+  line-height: 1.05;
+}
+.search-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.search-controls input {
+  min-width: 0;
+  flex: 1 1 15rem;
+}
+.equipment-filters {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem 0.75rem;
+}
+.equipment-filters legend {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.filter-field {
+  min-width: 0;
+}
+.filter-field label,
+.registration-form label,
+.passport-card label {
+  display: block;
+  font-weight: 650;
+}
+.filter-field select,
+.registration-form select,
+.registration-form input,
+.passport-card input {
+  width: 100%;
+  min-width: 0;
+}
+.active-filters,
+.equipment-grid,
+.map-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.active-filters {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.directory-work {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+.directory-work:not(:has(.map-panel)) {
+  display: block;
+}
+.result-pane,
+.map-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.status-disclaimer,
+.meta,
+.status-line,
+.map-note,
+.passport-hint,
+.landing-fine,
+.employee-panel > p {
+  color: var(--muted);
+  font-size: var(--small);
+}
+.search-summary {
+  font-weight: 700;
+  padding: 0.65rem 0;
+  min-height: 2.5rem;
+}
+.equipment-grid {
+  max-height: 65vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 3px;
+}
+.equipment-card {
+  border-top: 1px solid var(--divider);
+  padding: 0.85rem 0.35rem;
+  position: relative;
+}
+.equipment-card h3 {
+  font-size: var(--sub);
+  line-height: 1.25;
+}
+.room {
+  font-weight: 650;
+}
+.map-link {
+  margin-left: 0.5rem;
+  border-color: transparent;
+  text-decoration: underline;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.22rem 0.5rem;
+  border-radius: var(--radius);
+  font-size: var(--small);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--muted);
+  background: var(--wash);
+}
+.badge i::before {
+  content: '?';
+  font-style: normal;
+}
+.badge-operational {
+  background: var(--good-bg);
+  color: var(--good);
+}
+.badge-operational i::before {
+  content: '✓';
+}
+.badge-maintenance {
+  background: var(--service-bg);
+  color: var(--service);
+}
+.badge-maintenance i::before {
+  content: 'Ⅱ';
+}
+.badge-out {
+  background: var(--out-bg);
+  color: var(--out);
+}
+.badge-out i::before {
+  content: '×';
+}
+.floor-sign {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--royal);
+  color: white;
+}
+.floor-sign > b {
+  font-size: 4.5rem;
+  line-height: 0.95;
+  color: var(--gold);
+}
+.floor-sign h2 {
+  font-size: var(--body);
+  font-weight: 500;
+}
+.floor-sign strong {
+  font-size: 1.8rem;
+}
+.map-controls,
+.map-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  flex-wrap: wrap;
+  margin: 0.65rem 0.6rem 0.4rem 0;
+}
+.map-controls select {
+  max-width: 100%;
+}
+.map-scroll {
+  overflow: auto;
+  max-height: 60vh;
+  border: 1px solid var(--divider);
+  overscroll-behavior-x: contain;
+}
+.floor-map {
+  position: relative;
+  background: var(--wash);
+  container-type: inline-size;
+}
+.floor-map img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.map-machine,
+.map-marker {
+  position: absolute;
+  min-height: 0;
+  min-width: 0;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 1px solid var(--muted);
+  background: #fbfcfe;
+  color: var(--ink);
+  overflow: hidden;
+  line-height: 1;
+}
+.map-machine {
+  border-radius: 2px;
+  font-size: 0.65cqw;
+}
+.map-marker {
+  border-radius: 50%;
+  width: 1.7rem;
+  height: 1.7rem;
+}
+.map-machine:active:not(:disabled),
+.map-marker:active:not(:disabled) {
+  transform: translate(-50%, -50%);
+}
+.floor-map button[aria-pressed='true'] {
+  background: var(--gold);
+  outline: 2px solid var(--ink);
+  z-index: var(--marker-layer);
+}
+.map-callout {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  background: var(--gold);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  width: 1.75rem;
+  height: 1.75rem;
+  pointer-events: none;
+}
+.map-selection {
+  background: var(--wash);
+  padding: 0.8rem 1rem;
+  display: grid;
+  gap: 0.2rem;
+  justify-items: start;
+}
+.map-selection strong {
+  font-size: var(--sub);
+}
+.map-selection > span:not(.badge) {
+  color: var(--muted);
+}
+.map-legend-details summary {
+  display: flex;
+  align-items: center;
+  text-decoration: underline;
+  color: var(--royal);
+  font-weight: 650;
+}
+.map-legend {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.map-legend button {
+  overflow-wrap: anywhere;
+}
+.map-legend [aria-pressed='true'] {
+  background: var(--gold);
+  color: var(--ink);
+}
+.status-line {
+  margin: 1rem 0;
+}
+.message,
+.passport-warning,
+.passport-error,
+.landing-notice,
+.success-message {
+  padding: 0.8rem;
+  border-radius: var(--radius);
+  background: var(--wash);
+}
+.success-message {
+  color: var(--good);
+  background: var(--good-bg);
+}
+.passport-error,
+.field-error,
+.landing-notice-error {
+  color: var(--out);
+}
+.employee-panel {
+  padding: 1rem 0;
+  border-top: 2px solid var(--ink);
+  max-width: 50rem;
+  margin: 1rem 0;
+}
+.employee-panel h2,
+.passport-card h1 {
+  font-size: 1.7rem;
+}
+.registration-form fieldset {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+}
+.registration-form legend {
+  margin: 0.6rem 0;
+  color: var(--muted);
+}
+.registration-form label,
+.passport-card label {
+  margin: 0.75rem 0 0.25rem;
+}
+.coordinate-fields,
+.passport-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.coordinate-fields > * {
+  min-width: 0;
+  flex: 1 1 9rem;
+}
+.registration-form button,
+.passport-actions {
+  margin-top: 1rem;
+}
+.registration-form [aria-invalid='true'] {
+  border-color: var(--out);
+}
+.landing {
+  min-height: 90vh;
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 3rem;
+  align-content: center;
+  align-items: center;
+}
+.landing h1 {
+  font-size: var(--display);
+  line-height: 1.05;
+  color: var(--royal);
+}
+.landing-copy {
+  max-width: 31rem;
+}
+.landing-lede {
+  font-size: var(--sub);
+  margin: 0.8rem 0 1.5rem;
+}
+.landing-fine {
+  margin-top: 0.75rem;
+}
+.landing-plan img {
+  width: 100%;
+  display: block;
+}
+.landing-plan figcaption {
+  padding: 0.8rem 1rem;
+  background: var(--royal);
+  color: var(--gold);
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+.landing-plan strong {
+  color: white;
+  font-size: 1rem;
+  margin-left: 1rem;
+}
+.passport-band {
+  margin: 0;
+  padding: 1rem max(1rem, 8%);
+}
+.passport-sim-tag {
+  background: var(--gold);
+  color: var(--ink);
+  padding: 0.25rem 0.5rem;
+}
+.passport-main {
+  padding: 2rem max(1rem, 8%);
+}
+.passport-card {
+  max-width: 27rem;
+}
+.passport-warning {
+  margin: 1rem 0;
+  background: var(--service-bg);
+  color: var(--service);
+}
+.filter-sheet {
+  inset: auto 0 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  max-height: 90dvh;
+  border: 0;
+  border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
+  padding: 0 1rem max(1rem, env(safe-area-inset-bottom));
+  box-shadow: var(--sheet-shadow);
+}
+.filter-sheet::backdrop {
+  background: #18283a75;
+}
+.filter-sheet[open] {
+  animation: sheet-in var(--sheet) var(--enter);
+}
+.filter-sheet .primary {
+  margin-top: 1rem;
+  width: 100%;
+}
+.sheet-grip {
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  height: 44px;
+}
+.sheet-grip i {
+  width: 3rem;
+  height: 4px;
+  background: var(--rule);
+  border-radius: 2px;
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(25%);
+  }
+}
+@media (max-width: 60rem) {
+  .building-name {
+    display: none;
+  }
+  .directory-work {
+    gap: 1rem;
+  }
+}
+@media (max-width: 47.99rem) {
+  .site-header {
+    gap: 0.4rem;
+  }
+  .account {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .employee-mode {
+    margin: 0.2rem 0;
+  }
+  .employee-mode p {
+    display: none;
+  }
+  .directory {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .directory > h2 {
+    width: 100%;
+    font-size: var(--title);
+  }
+  .equipment-search {
+    flex: 1 1 100%;
+  }
+  .search-controls input {
+    flex-basis: 100%;
+  }
+  .filters-trigger {
+    order: 0;
+  }
+  .directory-work {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 0.4rem;
+  }
+  .result-pane,
+  .map-panel {
+    width: 100%;
+  }
+  .result-pane {
+    order: -1;
+  }
+  .equipment-grid {
+    max-height: 46vh;
+  }
+  .directory-work[data-map-first="true"] .map-panel {
+    order: -2;
+  }
+  .floor-sign > b {
+    font-size: 3rem;
+  }
+  .floor-sign {
+    padding: 0.65rem 1rem;
+  }
+  .landing {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+    min-height: 82vh;
+  }
+  .landing h1 {
+    font-size: 2.8rem;
+  }
+  .landing-plan {
+    max-width: 32rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .filter-sheet {
+    transform: none !important;
+  }
+  button:active:not(.map-machine, .map-marker) {
+    transform: none;
+  }
+}
+.action-icon {
+  display: none;
+}
+.reveal .directory > h2 {
+  animation: directory-reveal 260ms var(--enter);
+}
+.success-message {
+  animation: condition-confirm var(--feedback) var(--enter);
+}
+@keyframes directory-reveal {
+  from {
+    opacity: 0.65;
+    transform: translateX(-6px);
+  }
+}
+@keyframes condition-confirm {
+  from {
+    transform: translateY(2px);
+  }
+}
+@media (min-width: 48rem) {
+  .directory {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .directory > h2 {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .equipment-search {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .equipment-filters {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+@media (max-width: 47.99rem) {
+  .account > span {
+    display: none;
+  }
+  .site-header {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+  .equipment-search {
+    flex: 1 1 14rem;
+  }
+  .search-controls {
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+  }
+  .search-controls input {
+    flex: 1 1 0;
+  }
+  .search-controls button {
+    min-width: 44px;
+    padding: 0.3rem;
+  }
+  .action-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .action-icon {
+    display: inline;
+    font-size: 1.35rem;
+  }
+  .filter-sheet {
+    background: var(--paper);
+  }
+  .filters-trigger {
+    min-width: 4rem;
+  }
+  .directory-work .equipment-grid {
+    overscroll-behavior: auto;
+  }
+}
+@media (min-width: 48rem) {
+  .directory-work > .map-panel {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .directory-work > .result-pane {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+.equipment-search {
+  min-width: 0;
+  max-width: 100%;
+}
+.map-controls,
+.map-zoom {
+  margin-right: 0;
+}
+.map-controls select {
+  min-width: 0;
+}
+.map-scroll {
+  width: 100%;
+  min-width: 0;
+}
+.directory > h2,
+.site-header h1,
+.landing h1 {
+  overflow-wrap: anywhere;
+}
 
-/* Responsive container: fluid on phones, centered and capped on large screens (NFR7). */
-.container { width: 100%; max-width: 960px; margin: 0 auto; padding: 12px 16px; }
-.site-header h1 { font-size: clamp(1.4rem, 4vw, 2rem); margin: 8px 0 4px; }
-.status-line { font-size: 0.85rem; color: #555; margin: 0 0 12px; }
-
-.equipment-search label { display: block; font-weight: 600; }
-.equipment-search p { margin: 4px 0 10px; color: #555; font-size: 0.9rem; }
-.search-controls { display: flex; flex-wrap: wrap; gap: 8px; }
-.search-controls input { flex: 1 1 240px; min-width: 0; border: 1px solid #8895a7; border-radius: 6px; padding: 10px 12px; font: inherit; }
-button { border: 1px solid #8895a7; border-radius: 6px; padding: 10px 12px; font: inherit; background: #fff; color: #1a1a1a; cursor: pointer; }
-button:disabled { opacity: 0.5; cursor: default; }
-input:focus-visible, button:focus-visible, select:focus-visible { outline: 3px solid #245db1; outline-offset: 2px; }
-.search-summary { overflow-wrap: anywhere; }
-
-/* One column on phones, two on tablets, three on desktops. */
-.equipment-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: 1fr; }
-@media (min-width: 600px) { .equipment-grid { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 900px) { .equipment-grid { grid-template-columns: repeat(3, 1fr); } }
-
-.equipment-card { background: #fff; border: 1px solid #dde3ea; border-radius: 10px; padding: 12px 14px; overflow-wrap: anywhere; }
-.equipment-card h3 { margin: 0 0 4px; font-size: 1.05rem; }
-.equipment-card .meta { margin: 0 0 8px; color: #555; font-size: 0.9rem; }
-
-/* Condition badges (FR4). Text labels carry the meaning, not just color. */
-.badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
-.badge-operational { background: #d9f2e0; color: #14602b; }
-.badge-maintenance { background: #fff1c9; color: #7a5200; }
-.badge-out { background: #fbd9d9; color: #8a1c1c; }
-.badge-unknown { background: #e6e9ee; color: #444; }
-
-.status-disclaimer { margin: 12px 0; padding: 10px 12px; background: #eef3f9; border-left: 4px solid #245db1; border-radius: 6px; font-size: 0.9rem; color: #1f2d3d; }
-.status-details { margin-top: 10px; padding-top: 8px; border-top: 1px solid #e6e9ee; }
-.status-details .meta { margin: 4px 0 0; font-size: 0.85rem; }
-
-.message { background: #fff; border: 1px dashed #b9c2cf; border-radius: 10px; padding: 16px; }
-
-.demo-role, .employee-panel, .map-panel { margin: 20px 0; padding: 16px; border: 1px solid #cbd4df; border-radius: 10px; background: #fff; }
-.demo-role p { margin-bottom: 0; color: #555; }
-.registration-form fieldset { border: 0; padding: 0; min-width: 0; }
-.registration-form legend { font-weight: 600; margin-bottom: 12px; }
-.registration-form label, .map-panel > label { display: block; margin: 12px 0 4px; font-weight: 600; }
-.registration-form input, .registration-form select, .map-panel > select { width: 100%; padding: 10px; border: 1px solid #8895a7; border-radius: 6px; font: inherit; background: #fff; }
-.registration-form [aria-invalid="true"] { border-color: #a51d2d; }
-.registration-form button { margin-top: 16px; }
-.coordinate-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.field-error { color: #a51d2d; margin: 4px 0; }
-.success-message { padding: 12px; background: #d9f2e0; color: #14602b; overflow-wrap: anywhere; }
-.map-note { color: #555; }
-.map-padding { padding: 20px; }
-.floor-map { position: relative; border: 1px solid #9caec4; background-color: #f5f7fa; background-image: linear-gradient(#dde3ea 1px, transparent 1px), linear-gradient(90deg, #dde3ea 1px, transparent 1px); background-size: 10% 10%; }
-.floor-map img { display: block; width: 100%; height: 100%; }
-.map-marker { position: absolute; transform: translate(-50%, -50%); padding: 0; width: 32px; height: 32px; border-radius: 50%; border: 2px solid #fff; background: #245db1; color: #fff; font-size: 0.85rem; }
-.map-marker[aria-pressed="true"] { background: #812282; box-shadow: 0 0 0 3px #81228255; }
-.map-legend { display: flex; flex-wrap: wrap; gap: 8px 28px; padding-left: 24px; }
-.map-legend li { min-width: 0; max-width: 100%; }
-.map-legend button { max-width: 100%; overflow-wrap: anywhere; }
-.map-legend button[aria-pressed="true"] { border-color: #812282; font-weight: 600; }
-
-/* US2 floor map: the whole floor fits the screen at 100%; zooming scrolls sideways. */
-.map-selection { margin: 12px 0 4px; padding: 8px 12px; background: #fdf0f6; border-left: 4px solid #c2185b; border-radius: 6px; overflow-wrap: anywhere; }
-.map-zoom { display: flex; align-items: center; gap: 8px; margin: 12px 0 8px; }
-.map-zoom button { padding: 6px 10px; }
-.map-zoom span { min-width: 3.5em; text-align: center; font-variant-numeric: tabular-nums; }
-.map-scroll { overflow-x: auto; overflow-y: hidden; padding: 18px; -webkit-overflow-scrolling: touch; }
-.map-scroll .floor-map { min-width: 100%; container-type: inline-size; background-image: none; background-color: #fff; }
-.map-machine { position: absolute; transform: translate(-50%, -50%); padding: 1px; min-width: 0; display: flex; align-items: center; justify-content: center;
-  border: 1px solid #2a2d33; border-radius: 3px; background: #ffffffd9; color: #1d1f24; overflow: hidden; line-height: 1.1; }
-.map-machine-label { font-size: 6px; font-size: 0.68cqw; font-weight: 600; text-align: center; overflow-wrap: anywhere; pointer-events: none; }
-.floor-map.has-selection .map-machine[aria-pressed="false"] { opacity: 0.55; }
-.map-machine[aria-pressed="true"] { z-index: 2; background: #fde3ef; border: 2px solid #c2185b; outline: 3px solid #c2185b; outline-offset: 2px;
-  animation: map-pulse 1.4s ease-in-out infinite; }
-@keyframes map-pulse { 0%, 100% { box-shadow: 0 0 0 0 #c2185b66; } 50% { box-shadow: 0 0 0 10px #c2185b00; } }
-@media (prefers-reduced-motion: reduce) { .map-machine[aria-pressed="true"] { animation: none; box-shadow: 0 0 0 6px #c2185b40; } }
-.map-callout { position: absolute; z-index: 3; max-width: 60%; padding: 4px 8px; border-radius: 6px; background: #c2185b; color: #fff;
-  font-size: 0.8rem; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
-.map-callout-above { margin-top: -8px; }
-.map-callout-below { margin-top: 8px; }
-.map-callout-above.map-callout-center { transform: translate(-50%, -100%); }
-.map-callout-above.map-callout-start { transform: translate(0, -100%); }
-.map-callout-above.map-callout-end { transform: translate(-100%, -100%); }
-.map-callout-below.map-callout-center { transform: translate(-50%, 0); }
-.map-callout-below.map-callout-end { transform: translate(-100%, 0); }
-.map-legend-details { margin-top: 12px; }
-.map-legend-details summary { cursor: pointer; font-weight: 600; }
-.map-link { margin-top: 8px; }
-@media (max-width: 599px) { .map-panel { padding: 12px; } .map-callout { font-size: 0.75rem; } }
-
-.equipment-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 4px 12px; border: 1px solid #d5dbe5; border-radius: 8px; padding: 10px 12px; margin: 12px 0; }
-.equipment-filters legend { font-weight: 600; padding: 0 4px; }
-.equipment-filters label { font-weight: 600; font-size: 0.9rem; }
-.equipment-filters select { border: 1px solid #8895a7; border-radius: 6px; padding: 8px; font: inherit; }
-.active-filters { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 12px; }
-.filter-chip { border-radius: 999px; }
-
-/* US6 sign-in. Pitt royal blue and gold; the simulated Passport page uses its own
-   chrome so it reads as a separate service, with a visible demo label. */
-:root { --pitt-blue: #003594; --pitt-gold: #ffb81c; --pitt-blue-deep: #00205b; }
-
-.landing { min-height: calc(100vh - 24px); display: grid; align-content: center; justify-items: start; gap: 28px; padding: 24px 0;
-  grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 760px) { .landing { grid-template-columns: 260px minmax(0, 1fr); align-items: center; gap: 48px; } }
-.landing-radar { width: 180px; height: 180px; }
-@media (min-width: 760px) { .landing-radar { width: 260px; height: 260px; } }
-.radar-ring { fill: none; stroke: var(--pitt-blue); stroke-width: 1.5; opacity: 0.35; }
-.radar-ring:first-child { fill: #fff; opacity: 1; stroke-opacity: 0.5; }
-.radar-axis { stroke: var(--pitt-blue); stroke-width: 1; opacity: 0.18; }
-.radar-beam { fill: var(--pitt-blue); opacity: 0.16; }
-.radar-sweep { transform-origin: 100px 100px; animation: radar-sweep 6s linear infinite; }
-.radar-blip { fill: var(--pitt-gold); stroke: var(--pitt-blue-deep); stroke-width: 1.5; }
-.radar-blip-dim { opacity: 0.6; }
-@keyframes radar-sweep { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .radar-sweep { animation: none; } }
-
-.landing-copy { max-width: 34rem; }
-.landing-copy h1 { margin: 0; font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1; letter-spacing: -0.02em; color: var(--pitt-blue-deep); }
-.landing-lede { margin: 14px 0 24px; font-size: 1.15rem; line-height: 1.5; color: #333; }
-.landing-fine { margin: 12px 0 0; font-size: 0.9rem; color: #555; }
-.landing-notice { margin: 0 0 20px; padding: 10px 14px; border-radius: 6px; line-height: 1.4; }
-.landing-notice-error { background: #fbe4e4; color: #7c1616; border-left: 4px solid #a51d2d; }
-.landing-notice-info { background: #e8eef9; color: var(--pitt-blue-deep); border-left: 4px solid var(--pitt-blue); }
-.passport-button { background: var(--pitt-blue); color: #fff; border: 0; border-bottom: 4px solid var(--pitt-gold);
-  padding: 14px 22px; font-size: 1.05rem; font-weight: 600; border-radius: 4px; }
-.passport-button:hover:not(:disabled) { background: var(--pitt-blue-deep); }
-
-.site-header-signed-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
-.account { display: flex; align-items: center; gap: 12px; font-size: 0.95rem; }
-.account button { padding: 6px 12px; }
-.employee-mode { margin: 16px 0; padding: 12px 16px; border: 1px solid #cbd4df; border-left: 4px solid var(--pitt-gold); border-radius: 6px; background: #fff; }
-.employee-mode legend { font-weight: 600; padding: 0 4px; }
-fieldset.employee-mode p { margin: 6px 0 0; color: #555; font-size: 0.9rem; }
-
-.passport-page { min-height: 100vh; background: #e9edf3; color: #1a1a1a; }
-.passport-band { display: flex; align-items: center; gap: 12px; padding: 14px 20px; background: var(--pitt-blue); border-bottom: 4px solid var(--pitt-gold); color: #fff; }
-.passport-wordmark { font-size: 1.25rem; font-weight: 700; letter-spacing: 0.01em; }
-.passport-sim-tag { padding: 2px 10px; border-radius: 999px; background: var(--pitt-gold); color: var(--pitt-blue-deep); font-size: 0.8rem; font-weight: 700; }
-.passport-main { display: flex; justify-content: center; padding: 40px 16px; }
-.passport-card { width: 100%; max-width: 400px; background: #fff; padding: 28px 28px 24px; border-radius: 4px; box-shadow: 0 1px 0 #c5cdd8, 0 8px 24px #00205b14; }
-.passport-card h1 { margin: 0; font-size: 1.6rem; color: var(--pitt-blue-deep); }
-.passport-for { margin: 2px 0 16px; color: #555; }
-.passport-warning { margin: 0 0 16px; padding: 10px 12px; background: #fff6dd; border: 1px solid #f0d58a; border-radius: 4px; font-size: 0.9rem; line-height: 1.4; }
-.passport-error { margin: 0 0 12px; padding: 10px 12px; background: #fbe4e4; color: #7c1616; border-radius: 4px; font-size: 0.95rem; }
-.passport-card label { display: block; margin: 14px 0 4px; font-weight: 600; }
-.passport-card input { width: 100%; padding: 10px 12px; border: 1px solid #8895a7; border-radius: 4px; font: inherit; }
-.passport-hint { margin: 4px 0 0; font-size: 0.85rem; color: #555; }
-.passport-hint code { padding: 1px 6px; background: #eef1f5; border-radius: 3px; font-size: 0.95em; }
-.passport-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
-.passport-submit { background: var(--pitt-blue); color: #fff; border-color: var(--pitt-blue); font-weight: 600; padding: 10px 24px; }
-.passport-submit:hover:not(:disabled) { background: var(--pitt-blue-deep); }
-.passport-cancel { background: transparent; }
+.filter-sheet .equipment-filters {grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
+@media(max-width:25rem){.directory>h2{font-size:2rem}.floor-sign strong{font-size:1.45rem}}
