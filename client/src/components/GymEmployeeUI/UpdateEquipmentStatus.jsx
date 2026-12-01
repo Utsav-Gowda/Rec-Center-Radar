@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { apiUrl } from '../../api.js';
+import { authHeaders } from '../../auth.js';
 
 const STATUS_OPTIONS = ['Operational', 'Under Maintenance', 'Out of Order'];
 
@@ -64,7 +65,7 @@ export default function UpdateEquipmentStatus({ refreshKey = 0, onUpdated }) {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          'x-demo-role': 'employee',
+          ...authHeaders(),
         },
         body: JSON.stringify({ status, statusNote }),
       });

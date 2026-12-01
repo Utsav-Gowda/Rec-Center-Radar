@@ -7,6 +7,7 @@ require('./models/Floor');
 require('./models/Equipment');
 require('./models/StatusUpdate');
 require('./models/Relocation');
+require('./models/Session');
 
 const app = express();
 app.use(express.json());

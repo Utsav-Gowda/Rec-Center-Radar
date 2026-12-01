@@ -9,11 +9,9 @@ and the unnamed-floor label follow-up from PR #29.
 
 ## Implementation
 
-- `GET /api/auth/demo` exposes the boolean capability flag. The UI defaults to
-  the community member role; when enabled, a checkbox lets the user demonstrate
-  the employee role and reveal registration controls.
-- `POST /api/equipment` requires both `DEMO_EMPLOYEE_MODE=true` on the server and
-  `X-Demo-Role: employee` on the request. Disabled mode or another role returns 403.
+- Since US6, `POST /api/equipment` requires a signed-in employee session
+  (`Authorization: Bearer …`). No session returns 401; a community member
+  returns 403. See [sign-in documentation](sign-in.md).
 - The API validates name, category, workout type, floor, assigned room, and X/Y
   position. Muscle groups are optional. Name/category/workout type have maximum
   lengths of 120/80/100 characters; muscle groups are limited to 12 entries of
@@ -22,7 +20,7 @@ and the unnamed-floor label follow-up from PR #29.
 - The form takes percentages from the left/top; the API stores normalized X/Y
   fractions between 0 and 1. Missing or invalid fields return HTTP 400 with an
   `errors` object keyed by field, and the UI displays those messages.
-- The server sets `registeredBy` to `demo-employee`; Mongoose sets `createdAt`.
+- The server sets `registeredBy` to the signed-in username; Mongoose sets `createdAt`.
   Caller-supplied employee IDs, timestamps, and status values are not accepted.
   A valid registration returns HTTP 201 and the saved equipment, including its
   resolved floor, room, and coordinates.
@@ -31,15 +29,12 @@ and the unnamed-floor label follow-up from PR #29.
   the same persisted record when they refresh or perform another search.
 - Unnamed floors display `Floor 2`, including `Floor 0`, instead of a bare number.
 
-## Demo permissions and remaining authentication work
+## Permissions
 
-The role switch intentionally demonstrates permissions without implementing
-Pitt Passport. It does not prove who the caller is: anyone who can reach an API
-with demo mode enabled can select the employee role. Use a dedicated demo
-database, keep `DEMO_EMPLOYEE_MODE=false` by default, and do not treat this as
-completion of US6 or as authorization for real employee operations. US6 should
-replace `requireDemoEmployee` with middleware deriving the verified employee
-identity from its authentication system.
+US6 replaced the original role switch and `requireDemoEmployee`. Registration
+now uses `requireEmployee`, which reads the signed-in session. With
+`DEMO_EMPLOYEE_MODE=true`, any signed-in user can still turn on demo employee
+mode for their own session, so keep using a dedicated demo database.
 
 ## Initial map view: US2 must build on this
 
@@ -79,15 +74,15 @@ second. The command-line flag avoids editing the existing `.env` file.
 
 Open `http://localhost:5173`:
 
-1. Verify registration is hidden in the community member view.
-2. Select **View as gym employee (demo)**.
+1. Sign in as `abc123` and verify registration is hidden.
+2. Turn on **Demo employee mode** (or sign in as a username in `EMPLOYEE_USERNAMES`).
 3. Submit the blank form and verify missing name/category/floor/location errors.
 4. Fill all required fields, choose an existing floor and room, and enter X/Y
    percentages such as 25 and 50. Set muscle groups if the machine should match
    searches for them.
 5. Register the machine. Check its success message, search result, selected
    map floor, and highlighted marker. Search for its name to confirm retrieval.
-6. Toggle back to community member and confirm registration controls disappear.
+6. Turn demo employee mode off and confirm registration controls disappear.
 
 If no floors exist, the form explains that location data is needed. The seed
 command can populate a dedicated empty demo database, but it **replaces all Floor

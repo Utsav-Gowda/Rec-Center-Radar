@@ -49,9 +49,11 @@ async function search(query) {
 
 test('the real app starts and keeps placeholder routers mounted', async () => {
   assert.equal((await fetch(`${baseUrl}/api/health`)).status, 200);
-  for (const path of ['reports', 'reports/example', 'announcements', 'auth']) {
+  for (const path of ['reports', 'reports/example', 'announcements']) {
     assert.equal((await fetch(`${baseUrl}/api/${path}`)).status, 501);
   }
+  // US6 implemented the auth router, so unknown auth paths are a plain 404.
+  assert.equal((await fetch(`${baseUrl}/api/auth`)).status, 404);
 });
 
 test('an omitted or whitespace-only query returns the catalog in name order', async () => {

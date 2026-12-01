@@ -19,20 +19,20 @@ after(async () => {
   if (server) await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
 });
 
-test('allows configured Pages and local origins to preflight demo registration', async () => {
+test('allows configured Pages and local origins to preflight signed-in registration (US6)', async () => {
   for (const clientOrigin of ['https://utsav-gowda.github.io', 'http://localhost:5173']) {
     const response = await fetch(`${origin}/api/equipment`, {
       method: 'OPTIONS',
       headers: {
         Origin: clientOrigin,
         'Access-Control-Request-Method': 'POST',
-        'Access-Control-Request-Headers': 'content-type,x-demo-role',
+        'Access-Control-Request-Headers': 'authorization,content-type',
       },
     });
     assert.equal(response.status, 204);
     assert.equal(response.headers.get('access-control-allow-origin'), clientOrigin);
     assert.match(response.headers.get('access-control-allow-methods'), /POST/);
-    assert.equal(response.headers.get('access-control-allow-headers'), 'content-type,x-demo-role');
+    assert.equal(response.headers.get('access-control-allow-headers'), 'authorization,content-type');
   }
 });
 
