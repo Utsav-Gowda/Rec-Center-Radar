@@ -1,4 +1,3 @@
-import React from 'react';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { URL } from 'node:url';
