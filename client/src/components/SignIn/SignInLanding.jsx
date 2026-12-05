@@ -1,5 +1,4 @@
 import { publicAssetUrl } from '../../api.js';
-import React from 'react';
 
 // Shown to anyone who is not signed in (US6). The app has no accounts of its own:
 // the only way in is the Pitt Passport button.

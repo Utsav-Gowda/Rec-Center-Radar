@@ -1,4 +1,3 @@
-import React from 'react';
 
 // Status labels match FR4 / the server's EQUIPMENT_STATUSES exactly.
 const CLASS_BY_STATUS = {
