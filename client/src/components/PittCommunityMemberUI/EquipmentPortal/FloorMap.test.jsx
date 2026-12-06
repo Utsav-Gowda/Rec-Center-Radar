@@ -1,4 +1,3 @@
-import React from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import FloorMap from './FloorMap.jsx';

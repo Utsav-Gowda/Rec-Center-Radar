@@ -76,8 +76,7 @@ the portal folder.
 ### API routes
 
 The server configuration from [issue #16](https://github.com/Utsav-Gowda/Rec-Center-Radar/issues/16)
-is merged. Start `server/server.js` using `npm start`; the older `server/src/index.js`
-does not mount the API routers.
+is merged. Start `server/server.js` using `npm start`.
 
 | Path | Current behavior |
 |------|------------------|
