@@ -1,8 +1,8 @@
 # US7: Register equipment
 
 Issue: [#9](https://github.com/Utsav-Gowda/Rec-Center-Radar/issues/9).
-Branch: `feature/equipment-registration`. Related work:
-[US2 map foundation (#3)](https://github.com/Utsav-Gowda/Rec-Center-Radar/issues/3),
+Merged in PR #34. Related work:
+[US2 floor map (#3)](https://github.com/Utsav-Gowda/Rec-Center-Radar/issues/3),
 [Render setup (#32)](https://github.com/Utsav-Gowda/Rec-Center-Radar/issues/32),
 [Pages hosting (#33)](https://github.com/Utsav-Gowda/Rec-Center-Radar/issues/33),
 and the unnamed-floor label follow-up from PR #29.
@@ -36,20 +36,13 @@ now uses `requireEmployee`, which reads the signed-in session. With
 `DEMO_EMPLOYEE_MODE=true`, any signed-in user can still turn on demo employee
 mode for their own session, so keep using a dedicated demo database.
 
-## Initial map view: US2 must build on this
+## Map placement
 
-`FloorMap.jsx` is the minimal placement view needed to demonstrate US7. It lists
-floors, displays equipment markers at saved coordinates, supports marker/legend
-selection, and shows the selected machine's category and room. It uses a floor's
-`floorPlanUrl` when that image loads. Without a usable image, it explicitly
-labels the grid as a coordinate preview rather than an accurate floor layout.
-The seed floor-plan paths do not currently have matching images in this repo.
-
-**The majority of US2 remains future work:** supply accurate floor-plan assets,
-implement the full location/navigation experience from its acceptance criteria,
-improve selection and overlapping markers, and decide how map placement should
-be chosen visually. This PR does not close issue #3. Public API responses retain
-`floorPlanUrl`, `room`, and `mapPosition` so US2 can build on the same data.
+The X/Y percentages place the machine on its floor's plan. On Floor 4 the saved
+position appears on the [floor map](floor-map.md) as soon as registration
+succeeds. Registration stores a center point only; seeded Floor 4 machines also
+have a footprint (`mapSize`) and label. Choosing a position by clicking the map
+is not implemented.
 
 ## Local demo instructions
 
@@ -84,7 +77,7 @@ Open `http://localhost:5173`:
    map floor, and highlighted marker. Search for its name to confirm retrieval.
 6. Turn demo employee mode off and confirm registration controls disappear.
 
-If no floors exist, run `npm run seed` in `server/` to initialize Floor 4 and its machines. Existing registered machines and inspection history are preserved.
+If no floors exist, run `npm run seed` in `server/` to load Floor 4 and its machines. Read [what the data scripts change](../README.md#data-scripts-and-what-they-change) before running it on a database other people use.
 
 ## Automated verification
 

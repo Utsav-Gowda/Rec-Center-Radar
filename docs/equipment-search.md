@@ -1,8 +1,7 @@
 # US1: Equipment search
 
 Implements [issue #2](https://github.com/Utsav-Gowda/Rec-Center-Radar/issues/2)
-(FR1, FR11) on `feature/equipment-search`. The intended PR targets `main` and
-should include `Closes #2` once the implementation is reviewed and accepted.
+(FR1, FR11). Merged in PR #29.
 
 ## Behavior and API
 

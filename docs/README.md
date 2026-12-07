@@ -1,47 +1,38 @@
-# Deliverable 4 diagrams
+# Diagrams
 
-The repository currently contains an earlier deployment draft:
+## Files in this folder
 
-- [deployment-diagram.png](deployment-diagram.png)
-- [deployment-diagram.svg](deployment-diagram.svg)
-- [deployment.dot](deployment.dot), the Graphviz source for that draft
+| File | What it is | Status |
+|------|------------|--------|
+| [deployment-diagram.png](deployment-diagram.png), [deployment-diagram.svg](deployment-diagram.svg) | Early deployment diagram, drawn when the React client was a skeleton | **Outdated draft. Doesn't match the current system.** |
+| [deployment.dot](deployment.dot) | Graphviz source for that draft | **Outdated draft** |
 
-The draft predates the client folder reorganization. It also labels Node.js as
-18+; the current server requires Node.js 20.19+. Health and equipment search
-endpoints and demo equipment registration are implemented. Real authentication,
-report, and announcement endpoints remain placeholders. Use the repository code
-and [README](../README.md) for current implementation status.
+The draft is kept for the project history. Don't use it as a description of the
+current system. It shows:
 
-## Final diagram files to add
+- Node.js 18+. The server now needs Node 20.19 or newer, and CI uses Node 24.
+- The API routes as still to be added, and `GymEmployeeUI` as a placeholder. Search,
+  filters, the Floor 4 map, registration, status updates, and simulated sign-in are
+  now implemented.
+- Vercel and Render as planned and not deployed. The frontend is on GitHub Pages
+  and the API is on Render.
+- Pitt Passport SSO as a planned external system. The app now uses a **simulated**
+  Pitt Passport inside the app; it is still not connected to Pitt's real service.
 
-The team will supply the original diagrams separately:
+For the current architecture, use the [README](../README.md#hosting) and the code.
+
+## Final diagrams
+
+TODO (team): add the final diagram exports and their editable sources here, then
+update this table. If the final deployment diagram replaces the draft, update or
+delete `deployment-diagram.svg` and `deployment.dot` too, so the folder doesn't
+show two conflicting architectures.
 
 | File | Purpose | Status |
 |------|---------|--------|
-| `deployment-diagram.png` | Final deployment diagram export, replacing the draft | Pending |
-| `component-diagram.png` | Final component diagram export | Pending |
-| `architecture.drawio` | Suggested filename for the editable diagrams.net source; include both diagrams as pages, or supply separately named `.drawio` files | Pending |
+| Final deployment diagram (export and editable source) | Pages → Render → Atlas, as three separate hosts | TODO |
+| Final component diagram (export and editable source) | `EquipmentPortal` and `ReportPortal` inside `PittCommunityMemberUI`, with `GymEmployeeUI` and `SignIn` beside it; the equipment, floors, auth, reports, and announcements routers; MongoDB Atlas through Mongoose | TODO |
 
-When adding the diagrams, show `EquipmentPortal` and `ReportPortal` inside
-`PittCommunityMemberUI`, with `GymEmployeeUI` alongside it. Reflect MongoDB Atlas
-and Mongoose rather than PostgreSQL, and distinguish implemented components
-from planned functionality such as Pitt Passport. Show the Pages frontend,
-Render API, and Atlas database as separate hosts; Pages rollout is pending the
-manual settings and merge described in [github-pages.md](github-pages.md).
-
-Router integration from
-[issue #16](https://github.com/Utsav-Gowda/Rec-Center-Radar/issues/16) is merged.
-The server mounts `/api/equipment`, `/api/reports`, `/api/announcements`, and
-`/api/auth`, `/api/floors`, plus `GET /api/health`. Equipment search adds the optional `q`
-parameter to `GET /api/equipment`; see [US1 documentation](equipment-search.md).
-Use these paths in the final component diagram.
-
-The new registration flow is documented in [equipment-registration.md](equipment-registration.md),
-with the initial map preview explicitly left for US2 to expand. Deployment and
-local-frontend configuration are in [shared-backend.md](shared-backend.md).
-The Pages workflow, public API configuration, and manual hosting steps are in
-[github-pages.md](github-pages.md).
-
-If retaining the draft's `.svg` and `.dot` files after replacing the PNG, update
-them to match the final diagram so the repository does not show conflicting
-architectures.
+Show the simulated Pitt Passport as part of the app, and real Pitt Passport SSO
+as planned and not connected. Mark the Report Portal, reports and announcements
+APIs, and relocation as not implemented.
