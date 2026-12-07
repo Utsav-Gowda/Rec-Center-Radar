@@ -1,337 +1,490 @@
 # Rec-Center Radar
 
-**Team:** Gooogle
+**Repository:** https://github.com/Utsav-Gowda/Rec-Center-Radar
+**Live frontend:** https://utsav-gowda.github.io/Rec-Center-Radar/
+**Live API health check:** https://rec-center-radar-api.onrender.com/api/health
 
-## Team Members
+Team **Gooogle**, CS 1530. Rec-Center Radar is a zero-install web app that helps
+Pitt students and staff find gym equipment in the Pitt Rec Center. Users search
+for a machine, see where it is on the floor map, and check whether it is
+mechanically working. Gym employees register equipment and update its condition.
 
-| Name | GitHub Username |
-|------|-----------------|
-| Utsav Gowda | [@Utsav-Gowda] |
-| Joshua Sakolsky-Madaras | [@JSakMad] |
-| Brian Simon | [@Br1anSimon] |
-| Ishay Wirthiem | [@IshayWir] |
-| Devin Gilson | [@dggilson] |
+This README describes what is on `main`. Older sprint notes in issues and closed
+PRs may no longer match the code.
 
-## Project Purpose
+- [What works](#what-works)
+- [Technology stack](#technology-stack)
+- [Folder structure](#folder-structure)
+- [Prerequisites](#prerequisites)
+- [Option A: frontend only, against the shared Render API](#option-a-frontend-only-against-the-shared-render-api)
+- [Option B: run the API locally against your own Atlas database](#option-b-run-the-api-locally-against-your-own-atlas-database)
+- [Environment variables](#environment-variables)
+- [Data scripts and what they change](#data-scripts-and-what-they-change)
+- [Commands](#commands)
+- [Testing and CI](#testing-and-ci)
+- [API routes](#api-routes)
+- [Hosting](#hosting)
+- [Known limitations](#known-limitations)
+- [Further documentation](#further-documentation)
+- [Team and contributions](#team-and-contributions)
+- [GenAI use](#genai-use)
 
-Rec-Center Radar is a zero-install web app that helps Pitt students and staff find gym equipment in the Pitt Rec Center. Users can search for a machine, see its floor and location on a map, and check whether it is mechanically operational, while gym employees keep the catalog and machine status up to date.
+## What works
 
-## Technology Stack
+| Feature | Story | Where to read more |
+|---------|-------|--------------------|
+| Search by machine name, workout type, or muscle group | US1 | [equipment-search.md](docs/equipment-search.md) |
+| Filter by floor, room, category, and operational condition, with removable chips and **Clear All** | US3 | [Filter equipment](#filter-equipment-us3) below |
+| Floor 4 map: **Show on map** opens the machine's floor, outlines its footprint, and supports zoom | US2 | [floor-map.md](docs/floor-map.md) |
+| Condition badges, with staff verification time and notes for machines that are not operational | US4 | [Condition and status updates](#condition-and-status-updates-us4-us5) below |
+| Employees update a machine's condition and maintenance note | US5 | [Condition and status updates](#condition-and-status-updates-us4-us5) below |
+| Employees register new equipment with a floor, room, and map position | US7 | [equipment-registration.md](docs/equipment-registration.md) |
+| Simulated Pitt Passport sign-in, sign-out, and employee-only tools | US6 | [sign-in.md](docs/sign-in.md) |
 
-Rec-Center Radar is built on the **MERN** stack: MongoDB, Express, React, and Node.js. It runs in any modern browser with nothing to install, which meets our zero-install constraint.
+### Sign-in (US6, simulated)
 
-| Layer | Technology | Version (from `package.json`) |
-|-------|------------|-------------------------------|
-| Frontend (UI) | React + Vite | React 18.3, Vite 5.4 |
-| Backend (router) | Node.js + Express | Express 5.3 |
-| Storage | MongoDB Atlas + Mongoose | Mongoose 9.12 |
-| Configuration | dotenv | dotenv 18.0 |
+Every visitor signs in before using the app. **Sign in with Pitt Passport** opens
+a page that imitates Pitt Passport and is labeled **Simulated**. It accepts any
+Pitt-style username (letters then digits, such as `abc123`) with the shared demo
+password shown on the page. It is not connected to Pitt's real single sign-on
+service, and nobody should type a real Pitt password into it.
 
-### Design Justifications
-
-- **One language end to end.** React, Express, and Node.js all use JavaScript. Every team member can work on any subsystem without switching languages, and the JSON our API returns matches the objects the client renders.
-- **MongoDB instead of PostgreSQL.** Our original plan named PostgreSQL. We switched to MongoDB because our data is document shaped. A floor owns its rooms, so rooms are embedded inside each `Floor` document (the composition in our analysis object model) rather than living in a separate joined table. Equipment records also vary by machine, for example the list of muscle groups, and a flexible schema handles that cleanly.
-- **MongoDB Atlas (cloud, free tier).** The API connects using its private `MONGODB_URI`. Teammates can run only the frontend against a shared Render API, or run a local API for backend development.
-- **Mongoose.** MongoDB is schema-less, so Mongoose adds the validation we need: required fields, allowed status values (`Operational`, `Under Maintenance`, `Out of Order`), and a check that a machine's room actually belongs to its floor. US1 searches name, workout type, and muscle groups using escaped, case-insensitive substring matching. The schema also defines a text index for future word-based search.
-- **Express.** A small, widely used REST framework. Each subsystem gets its own router file (equipment, authentication, reports, announcements), so the code layout matches our subsystem decomposition and teammates can work in parallel with few merge conflicts.
-- **React.** Component based: `PittCommunityMemberUI` groups the Equipment Portal and Report Portal, while `GymEmployeeUI` is a sibling folder for employee workflows. A responsive layout lets the same app work on phones at the gym and on desktops.
-- **Vite.** Fast dev server with hot reload. Its proxy forwards `/api` to `API_PROXY_TARGET`, defaulting to the local Express server on port 5000. Hosted builds use the public `VITE_API_BASE_URL` to call Render directly.
-- **Separate history collections.** Current machine status is stored on the `Equipment` document for fast reads. Every change is also written to `StatusUpdate` or `Relocation`, so we keep a full audit history without slowing down the main search.
-
-## Subsystem-to-Folder Mapping
-
-| Subsystem | Layer | Folder / File | Responsibility |
-|-----------|-------|---------------|----------------|
-| Pitt Community Member UI | UI | `client/src/components/PittCommunityMemberUI/` | Groups the community member equipment and reporting workflows |
-| Equipment Portal | UI | `client/src/components/PittCommunityMemberUI/EquipmentPortal/` | Search, browse, and view equipment status and location |
-| Gym Employee UI | UI | `client/src/components/GymEmployeeUI/` | Employees register equipment and update status and location |
-| Report Portal | UI | `client/src/components/PittCommunityMemberUI/ReportPortal/` | Users report broken or missing equipment (placeholder) |
-| Server entry point | Router | `server/server.js` | Loads `.env`, connects to the database, mounts subsystem routers, starts Express |
-| Equipment router | Router | `server/src/routes/equipmentRoutes.js` | Equipment search, details, status, and relocation endpoints |
-| Authentication router | Router | `server/src/routes/authRoutes.js` | Sign-in and roles (Pitt Passport SSO) |
-| Floor router | Router | `server/src/routes/floorRoutes.js` | Existing floors, rooms, and floor-plan URLs for registration and the initial map |
-| Report router | Router | `server/src/routes/reportRoutes.js` | Equipment problem reports |
-| Announcement router | Router | `server/src/routes/announcementRoutes.js` | Gym announcements |
-| Database connection | Storage | `server/src/config/db.js` | Connects to MongoDB Atlas using `MONGODB_URI` |
-| Data models | Storage | `server/src/models/` | Mongoose schemas: `Floor` (with embedded rooms), `Equipment`, `StatusUpdate`, `Relocation`, and shared `constants.js` |
-
-The client folders mirror the UI decomposition:
-
-```text
-client/src/components/
-├── PittCommunityMemberUI/
-│   ├── EquipmentPortal/
-│   │   ├── EquipmentPortal.jsx
-│   │   ├── EquipmentList.jsx
-│   │   ├── StatusBadge.jsx
-│   │   └── FloorMap.jsx     # floor map with machine outlines (US2)
-│   └── ReportPortal/       # placeholder
-└── GymEmployeeUI/
-    └── RegisterEquipment.jsx
-```
-
-`App.jsx` renders the Equipment Portal. Its internal imports remain relative to
-the portal folder.
-
-### API routes
-
-The server configuration from [issue #16](https://github.com/Utsav-Gowda/Rec-Center-Radar/issues/16)
-is merged. Start `server/server.js` using `npm start`.
-
-| Path | Current behavior |
-|------|------------------|
-| `GET /api/health` | Reports API and database status |
-| `GET /api/equipment` | Lists equipment with resolved floor and room names |
-| `GET /api/equipment?q=Biceps` | Searches names, workout types, and muscle groups (US1) |
-| `POST /api/equipment` | Registers equipment; requires a signed-in employee session (US6, US7) |
-| `PATCH /api/equipment/:id/status` | Updates mechanical condition; requires a signed-in employee session (US5, US6) |
-| `GET /api/floors` | Lists existing floors and their rooms |
-| `GET /api/auth/config` | What the sign-in pages need: provider, demo password, whether demo employee mode is on (US6) |
-| `POST /api/auth/passport` | Simulated Pitt Passport sign-in; returns a session token, or 401 if sign-in did not complete (US6) |
-| `GET /api/auth/session` | The signed-in user, or 401 (US6) |
-| `PUT /api/auth/session/employee-mode` | Turns demo employee mode on or off for this session (US6) |
-| `POST /api/auth/logout` | Ends the session (US6) |
-| `GET /api/auth/demo` | Reports whether demo employee mode is enabled |
-| `/api/reports` | Mounted placeholder returning HTTP 501 |
-| `/api/announcements` | Mounted placeholder returning HTTP 501 |
-
-### Sign in with Pitt credentials (US6)
-
-Opening the site shows **Sign in with Pitt Passport**. It goes to a simulated
-Pitt Passport page, clearly labeled as a stand-in for the class demo. Enter any
-Pitt-style username (letters then numbers, like `abc123`) and the demo password
-shown on the page (`pittdemo` unless `MOCK_PASSPORT_PASSWORD` changes it). Don't
-enter a real Pitt password. Rec-Center Radar never creates its own accounts or
-passwords, and stores only the username and a hashed session token.
-
-A wrong password, a malformed username, or **Cancel** returns no access and says
-that sign-in did not complete. After signing in, the whole app is available.
-**Sign out** deletes the session on the server, so the app and every protected
-API need a fresh sign-in.
-
-Employee tools (status updates and registration) appear only for employees:
-usernames listed in `EMPLOYEE_USERNAMES`, or, when `DEMO_EMPLOYEE_MODE=true`,
-anyone who turns on **Demo employee mode** after signing in. The API checks the
-session on every employee request, and records the signed-in username as the
-employee ID. See [sign-in documentation](docs/sign-in.md).
-
-### Equipment search (US1)
-
-Type a machine name, workout type, or muscle group into **Search equipment**.
-For example, try `Squat Rack`, `Strength Training`, or `Biceps`. Matching is
-case-insensitive and accepts partial text. Each card shows the machine name,
-category, assigned floor, workout type, and mechanical condition. An unmatched
-search suggests checking spelling or changing terms. **Clear search** restores
-the catalog, and failed requests provide **Retry search**.
-
-See [US1 implementation and verification](docs/equipment-search.md) for the API
-contract, test commands, and the limits of the 1.5-second performance check.
+After signing in, employee tools appear only for usernames listed in
+`EMPLOYEE_USERNAMES`, or for a user who turns on **Demo employee mode** while the
+server has `DEMO_EMPLOYEE_MODE=true`. Because the simulated page lets anyone sign
+in as any username, this is demo access, not real employee authorization. The
+server checks the session on every employee request and records the signed-in
+username on registrations and status changes. **Sign out** deletes the session
+on the server.
 
 ### Filter equipment (US3)
 
-Under **Filter equipment**, choose a **Floor**, **Room**, **Category**, and/or
-**Operational condition** (Operational, Under Maintenance, Out of Order). Filters
-combine with each other and with the search box. Each active filter appears as a
-chip above the results; click a chip to remove just that filter, or **Clear All**
-to remove every filter. Choosing a floor limits the Room list to that floor.
-Operational condition is the staff-verified mechanical status, not live occupancy.
-The API accepts `floor`, `room`, `category`, and `status` query parameters on
-`GET /api/equipment`; invalid values return HTTP 400.
+Under **Filter equipment**, choose any combination of **Floor**, **Room**,
+**Category**, and **Operational condition**. Filters combine with each other and
+with the search box. Choosing a floor limits the room list to that floor. The
+API accepts the same values as `floor`, `room`, `category`, and `status` query
+parameters on `GET /api/equipment` and returns HTTP 400 for invalid values.
 
-### Equipment location on the floor map (US2)
+### Condition and status updates (US4, US5)
 
-Choose **Show on map** on any search result. The **Floor map** opens that
-machine's floor, outlines its footprint on the floor plan, and labels it. At
-100% the whole floor fits the screen; **Zoom in** enlarges it for phones and
-centres the selected machine. Floor 4 of the Rec Center is mapped in full
-(78 machines). Load it into a shared database with `npm run seed:floor4`, which
-touches only Floor 4. See [US2 implementation and verification](docs/floor-map.md).
+Each machine shows `Operational`, `Under Maintenance`, or `Out of Order`. This is
+the mechanical condition last verified by staff, not live occupancy. Machines that
+are not operational also show when staff last verified them and any staff note.
 
-### Equipment condition & staff verification (US4)
+Employees use **Update equipment mechanical condition** to change a machine's
+condition and note. The API updates the machine, sets `lastVerifiedAt`, and
+writes a `StatusUpdate` audit record with the employee's username.
 
-Each equipment card displays an unambiguous condition badge (`Operational`, `Under Maintenance`, or `Out of Order`). The portal explicitly notes that status reflects mechanical working order verified by gym staff rather than real-time availability or occupancy, and cards for `Under Maintenance` or `Out of Order` machines display the last staff verification timestamp and any optional staff notes.
+Other users see the change by polling, not by a live push. While the browser tab
+is visible, the equipment list re-requests the current search and filter results
+every 4 seconds, so a change usually appears within about 5 seconds. Polling
+pauses while the tab is hidden. The floor map shows the latest data for machines
+the list has loaded; **Refresh map** reloads the whole floor catalog. There are no
+WebSockets.
 
-### Update equipment mechanical condition (US5)
+## Technology stack
 
-When you are signed in as an employee (see US6), the employee panel includes **Update equipment mechanical condition**. Select a machine from the catalog, choose `Operational`, `Under Maintenance`, or `Out of Order`, and optionally attach or edit a maintenance note. Submitting sends `PATCH /api/equipment/:id/status`, updates the equipment record and `lastVerifiedAt` timestamp, writes an immutable `StatusUpdate` audit log with the employee ID, and propagates the updated status to connected visitors within 5 seconds.
+Rec-Center Radar uses the **MERN** stack: MongoDB, Express, React, and Node.js.
 
-### Equipment registration (US7)
+| Layer | Technology | Version (from `package.json`) |
+|-------|------------|-------------------------------|
+| Frontend | React + Vite | React 18.3, Vite 5.4 |
+| Backend | Node.js + Express | Express 5.3 |
+| Database | MongoDB Atlas + Mongoose | Mongoose 9.12 |
+| Configuration | dotenv | dotenv 18.0 |
+| Tests | Node test runner, Vitest, Testing Library, mongodb-memory-server | |
 
-Signed-in employees (see US6) get the registration form. Community members can
-search and view map positions only. Enter a name, category, workout type, floor,
-room, and X/Y location percentages. Muscle groups are optional. Successful
-registration stores the employee's username as `registeredBy` with the server
-timestamp, then refreshes search and the map preview.
+### Design justifications
 
-With `DEMO_EMPLOYEE_MODE=true`, any signed-in visitor can turn on employee tools
-for their own session, so use it only with a dedicated demo database.
+- **One language end to end.** React, Express, and Node.js all use JavaScript, so
+  any team member can work on any subsystem, and the JSON the API returns matches
+  the objects the client renders.
+- **MongoDB instead of PostgreSQL.** Our original plan named PostgreSQL. We
+  switched because our data is document shaped: a floor owns its rooms, so rooms
+  are embedded in each `Floor` document, and equipment records vary by machine.
+- **Mongoose.** Adds validation MongoDB lacks on its own: required fields, allowed
+  status values, and a check that a machine's room belongs to its floor.
+- **Express.** Each subsystem has its own router file, so the code layout matches
+  our subsystem decomposition and teammates can work in parallel.
+- **React and Vite.** Component-based UI with a fast dev server. Vite's proxy lets
+  local development reach any API without CORS setup.
+- **Separate history collections.** Current status lives on the `Equipment`
+  document for fast reads. Every change is also written to `StatusUpdate` or
+  `Relocation`, so history is kept without slowing down search.
 
-The **Equipment map preview** shows numbered equipment positions and uses a
-floor-plan image when one is available. When an image is missing, it clearly
-labels the coordinate preview as not representing the actual floor layout.
-This is only a foundation for [US2](https://github.com/Utsav-Gowda/Rec-Center-Radar/issues/3),
-which should implement the majority of the map experience, accurate floor-plan
-assets, navigation, and improved marker interaction.
+## Folder structure
 
-See [registration implementation and testing](docs/equipment-registration.md)
-and [shared Render/Atlas setup](docs/shared-backend.md).
-
-The frontend can be published at
-[`https://utsav-gowda.github.io/Rec-Center-Radar/`](https://utsav-gowda.github.io/Rec-Center-Radar/)
-after the repository administrator enables Pages and this PR is merged. The
-Node 24 CI workflow tests PRs and `main` pushes, and deploys Pages only after
-successful main checks. Follow [GitHub Pages setup](docs/github-pages.md) for
-the manual GitHub and Render CORS settings. Pages hosts React; Render and Atlas
-remain the shared API and database. Saved equipment is shared across clients,
-which use search/refresh to fetch new records.
+```text
+Rec-Center-Radar/
+├── .github/workflows/ci.yml   # Tests every PR and main push; deploys Pages from main
+├── client/                    # React frontend (Vite)
+│   ├── .env.example           # Template for client/.env.local
+│   ├── public/floorplans/     # floor-4.svg, the Floor 4 plan
+│   ├── src/
+│   │   ├── App.jsx            # Sign-in gate, employee tools, portal, and map
+│   │   ├── api.js             # Builds API URLs from VITE_API_BASE_URL
+│   │   ├── auth.js            # Session token and sign-in API calls
+│   │   ├── index.css, styles/tokens.css
+│   │   └── components/
+│   │       ├── SignIn/                    # Landing page and simulated Pitt Passport page (US6)
+│   │       ├── PittCommunityMemberUI/
+│   │       │   ├── EquipmentPortal/       # Search, filters, results, status badges, floor map
+│   │       │   └── ReportPortal/          # Placeholder only
+│   │       └── GymEmployeeUI/             # Register equipment (US7), update status (US5)
+│   ├── test/                  # Proxy tests and full-stack integration test
+│   └── vite.config.js         # Dev proxy and Pages base path
+├── server/                    # Express API
+│   ├── .env.example           # Template for server/.env
+│   ├── server.js              # Entry point: loads .env, connects to MongoDB, mounts routers
+│   ├── src/
+│   │   ├── auth/              # Simulated Pitt Passport checks and sessions (US6)
+│   │   ├── config/db.js       # MongoDB connection
+│   │   ├── data/              # Seed data and data scripts (see below)
+│   │   ├── middleware/        # requireSession, requireEmployee
+│   │   ├── models/            # Floor, Equipment, StatusUpdate, Relocation, Session
+│   │   ├── routes/            # equipment, floors, auth, reports, announcements
+│   │   └── utils/
+│   └── test/                  # API tests against a disposable MongoDB
+├── docs/                      # Topic documentation and diagram drafts
+└── user-stories.md            # User stories and epics
+```
 
 ## Prerequisites
 
-| Tool | Required version | Why |
-|------|------------------|-----|
-| [Node.js](https://nodejs.org/) | **24.x recommended**; minimum **20.19.0** | Mongoose 9 and its MongoDB driver require Node `>=20.19.0` |
-| npm | **10.x or newer** (bundled with Node 20.19+) | Our `package-lock.json` files use lockfile v3 |
-| Git | Any recent version | Clone the repository |
-| MongoDB Atlas access | Needed for running the API | Frontend-only developers using Render do not need database credentials or Atlas IP allowlisting |
-| Web browser | Any modern browser (Chrome, Firefox, Safari, Edge) | Runs the client |
-
-Check your versions:
+| Tool | Version | Notes |
+|------|---------|-------|
+| [Node.js](https://nodejs.org/) | **24.x recommended** (CI uses 24); minimum 20.19.0 | Mongoose 9 needs Node 20.19.0 or newer. Node 18 does not work. |
+| npm | 10 or newer (bundled with Node) | The lockfiles are version 3 |
+| Git | Any recent version | |
+| MongoDB Atlas account | Only for Option B | Frontend-only work needs no database access |
 
 ```bash
-node -v   # should print v20.19.0 or higher
-npm -v    # should print 10.x or higher
+node -v   # v24.x recommended
+npm -v
 ```
 
-> **Note:** Node 18 is **not** enough. Mongoose 9.12 refuses to install cleanly on Node versions below 20.19.0.
+## Option A: frontend only, against the shared Render API
 
-## Installation and Setup
-
-For frontend-only development against the shared API, follow
-[shared-backend.md](docs/shared-backend.md) and skip the local-server steps below.
-
-### 1. Clone the repository
+Use this when you are working on the React app. You need no database
+credentials and no Atlas IP access.
 
 ```bash
 git clone https://github.com/Utsav-Gowda/Rec-Center-Radar.git
 cd Rec-Center-Radar
+npm ci --prefix client
+cp client/.env.example client/.env.local
 ```
 
-### 2. Set up the server
+In `client/.env.local`, set:
 
 ```bash
-cd server
-npm install
+API_PROXY_TARGET=https://rec-center-radar-api.onrender.com
 ```
 
-Create your environment file from the template:
+Use the origin only; don't add `/api`. Then start the client:
 
 ```bash
-# macOS / Linux
-cp .env.example .env
-
-# Windows (PowerShell)
-Copy-Item .env.example .env
+npm run dev --prefix client
 ```
 
-Open `server/.env` and fill in:
+Open http://localhost:5173 and sign in with any username like `abc123` and the
+password shown on the sign-in page.
 
-| Variable | Required | Example | Notes |
-|----------|----------|---------|-------|
-| `MONGODB_URI` | Yes | `mongodb+srv://<user>:<password>@<cluster>.mongodb.net/rec-center-radar` | Get this from a teammate or from Atlas: **Connect → Drivers** |
-| `PORT` | No | `5000` | Local default; match it with the frontend proxy target. Render supplies its own port |
-| `CLIENT_ORIGIN` | No | `http://localhost:5173` | Comma-separated browser origins allowed by the API |
-| `DEMO_EMPLOYEE_MODE` | No | `false` | Set to `true` to let any signed-in user turn on demo employee mode. Use only with demo data |
-| `EMPLOYEE_USERNAMES` | No | `emp100` | Comma-separated usernames that always get employee tools |
-| `MOCK_PASSPORT_PASSWORD` | No | `pittdemo` | Shared password for the simulated Pitt Passport. Shown on the sign-in page, so not a secret |
+Things to know:
 
-In MongoDB Atlas, go to **Network Access** and add your current IP address. If your IP is not on the list, the server times out after 10 seconds.
+- You are reading and writing the **shared** demo database. Anything you register
+  or change is visible to the whole team.
+- The Render free tier sleeps when idle. The first request can take about a
+  minute.
+- If sign-in fails with a "not found" error, Render may be running an older
+  commit than `main`. Check https://rec-center-radar-api.onrender.com/api/auth/config;
+  it should return JSON. See [shared-backend.md](docs/shared-backend.md).
+- Your laptop doesn't call Render directly. Vite forwards `/api` requests to
+  `API_PROXY_TARGET`, so you don't need any CORS configuration.
 
-> `.env` is in `.gitignore`. Never commit your connection string.
+## Option B: run the API locally against your own Atlas database
 
-### 3. Start the server
+Use this when you are changing the server. Point it at a **dedicated development
+database**, never at the shared demo database the live site uses.
 
-Run this from inside the `server/` folder so `dotenv` finds your `.env` file:
+### 1. Install
 
 ```bash
-npm start
+git clone https://github.com/Utsav-Gowda/Rec-Center-Radar.git
+cd Rec-Center-Radar
+npm ci --prefix server
+npm ci --prefix client
 ```
 
-If it worked, you will see:
+### 2. Prepare Atlas
 
+1. In MongoDB Atlas, use a cluster you can manage (the free tier works) and
+   create a database user under **Database Access**.
+2. Under **Network Access**, add your current IP address. Without this, the server
+   times out after 10 seconds with a connection error. Your IP can change when
+   you switch networks, so re-add it if the server stops connecting.
+3. Under **Connect → Drivers**, copy the connection string.
+
+### 3. Create `server/.env`
+
+```bash
+cp server/.env.example server/.env
 ```
-MongoDB Atlas connected: <host> / database "<name>"
+
+Set `MONGODB_URI` to your connection string **with an explicit database name**
+after the host and before the `?`:
+
+```text
+mongodb+srv://<user>:<password>@<cluster-host>/rec-center-radar-dev?retryWrites=true&w=majority
+```
+
+The server reads the database name only from this path. If you leave it out,
+MongoDB silently uses a database called `test`. Pick a name that is yours alone,
+like `rec-center-radar-dev-<yourname>`. On startup the server prints the database
+it connected to; check it before seeding.
+
+The other values in the template work as they are for local development. See
+[Environment variables](#environment-variables).
+
+### 4. Load the Floor 4 data
+
+```bash
+npm run seed --prefix server
+```
+
+This adds Floor 4 and its 78 machines to your empty database. See
+[Data scripts](#data-scripts-and-what-they-change) before running it against any
+database other people use.
+
+### 5. Start the API and the client
+
+In one terminal, from the repository root:
+
+```bash
+npm start --prefix server
+```
+
+You should see:
+
+```text
+MongoDB Atlas connected: <host> / database "rec-center-radar-dev"
 Rec Center Radar API listening on port 5000
 ```
 
-If you see `MONGODB_URI is not set`, your `.env` file is missing or you started the server from the wrong folder.
-
-### 4. Set up and start the client
-
-Open a **second terminal** (leave the server running) and, from the repository root, run:
+In a second terminal:
 
 ```bash
-cd client
-npm install
-npm run dev
+npm run dev --prefix client
 ```
 
-Then open **http://localhost:5173** in your browser. Vite forwards `/api` to
-`http://localhost:5000` by default. To choose another local port or the shared
-Render service, set `API_PROXY_TARGET` in ignored `client/.env.local` and restart
-Vite. `client/.env.example` contains the format; do not append `/api` to the URL.
+Open http://localhost:5173. With no `client/.env.local`, Vite forwards `/api` to
+`http://localhost:5000`. Sign in as `emp100` (listed in `EMPLOYEE_USERNAMES` in
+the template) to see employee tools, or as `abc123` to see the community member
+view. The password is `pittdemo` unless you changed `MOCK_PASSPORT_PASSWORD`.
 
-### Command reference
+If you see `MONGODB_URI is not set`, `server/.env` is missing. If port 5000 is
+taken, set `PORT=5001` in `server/.env` and `API_PROXY_TARGET=http://localhost:5001`
+in `client/.env.local`.
 
-| Where | Command | What it does |
-|-------|---------|--------------|
-| `server/` | `npm install` | Install server dependencies |
-| `server/` | `npm start` | Start the API server with its mounted routers on port 5000 |
-| `server/` | `npm run seed` | Initialize Floor 4 and add missing seeded machines |
-| `server/` | `npm run seed:floor4` | Add missing Floor 4 machines while preserving existing IDs and inspections |
-| `server/` | `npm test` | Test the API against disposable local MongoDB |
-| `client/` | `npm install` | Install client dependencies |
-| `client/` | `npm run dev` | Start the Vite dev server on port 5173 |
-| `client/` | `npm run build` | Build the production bundle into `client/dist/` |
-| `client/` | `npm run preview` | Preview the production build locally |
-| `client/` | `npm test` | Test search UI behavior |
-| `client/` | `npm run test:integration` | Test React input through real HTTP/MongoDB back to rendered results (install both packages first) |
+## Environment variables
 
-## Project Status
+Each package has a template. Copy it and never commit the copy; `.gitignore`
+ignores every `.env` file except the templates.
 
-### What works so far
+### `server/.env` (from `server/.env.example`)
 
-- **MongoDB Atlas connection:** The server connects to the shared Atlas cluster and fails with a clear error if `MONGODB_URI` is missing or the cluster cannot be reached.
-- **Data models (storage subsystem):** Mongoose schemas for `Floor` (with embedded rooms), `Equipment`, `StatusUpdate`, and `Relocation`. They include validation (allowed statuses, room must belong to its floor, unique room names per floor) and indexes for text search and filtering.
-- **Express server:** Starts, parses JSON, exposes health/equipment endpoints, and mounts subsystem routers.
-- **Subsystem folder structure:** Folders and router files exist for every subsystem, so teammates can work in parallel.
-- **Equipment search (US1):** Search by name, workout type, or muscle group, with name/category/floor results, spelling guidance for no matches, loading feedback, and retry on errors.
-- **React client:** The Equipment Portal renders equipment cards with status badges and a responsive layout. It builds successfully with Vite.
-- **Seed data:** The active catalog uses Floor 4. Cable Station 1 starts under maintenance and Treadmill 1 starts out of order for the class demo. The eight-machine sample catalog is a test fixture.
-- **Sign-in (US6):** Simulated Pitt Passport sign-in, cancel and failure messages, server sessions with sign-out, and employee-only tools enforced by the API.
-- **Registration (US7):** Validated equipment creation with server audit fields, and immediate search/map refresh after saving.
-- **Filters (US3):** Floor, room, category, and operational-condition filters with removable chips and Clear All.
-- **Floor map (US2):** **Show on map** from search opens the machine's floor and outlines its footprint, with zoom for phones. Floor 4 is fully mapped with a floor-plan SVG and 78 seeded machines.
-- **API and UI tests:** Search, registration, sign-in, sessions, employee permissions, API/proxy configuration, and browser CORS preflight are tested. Combined React/HTTP/MongoDB tests verify persistence and search/map refresh using disposable databases, without seeding Atlas.
-- **Pages deployment configuration:** CI builds the repository-relative static site and deploys successful `main` pushes. One-time Pages activation and Render CORS settings are required; see [setup and verification](docs/github-pages.md).
-- **Diagram draft:** The existing deployment diagram is in `docs/`. Final deployment and component diagrams and the editable `.drawio` source will be added separately; see [diagram documentation](docs/README.md).
+| Variable | Required | Template value | Purpose |
+|----------|----------|----------------|---------|
+| `MONGODB_URI` | Yes | empty | Atlas connection string, including the database name. **Secret.** |
+| `PORT` | No | `5000` | Local port. Render supplies its own. |
+| `CLIENT_ORIGIN` | No | `http://localhost:5173` | Comma-separated browser origins allowed by CORS. Render adds `https://utsav-gowda.github.io`. |
+| `MOCK_PASSPORT_PASSWORD` | No | `pittdemo` | Shared password for the simulated Pitt Passport. Shown on the sign-in page, so it isn't a secret. |
+| `EMPLOYEE_USERNAMES` | No | `emp100` | Comma-separated usernames that always get employee tools. |
+| `DEMO_EMPLOYEE_MODE` | No | `false` | When `true`, any signed-in user can turn on employee tools for their own session. |
 
-### What does not work yet
+### `client/.env.local` (from `client/.env.example`)
 
-- **Remaining subsystem APIs:** Reports and announcements remain unimplemented.
-- **Real Pitt Passport SSO:** The sign-in page is simulated. Connecting the real service needs the university to register the app; see [sign-in documentation](docs/sign-in.md#moving-to-real-pitt-passport).
-- **WebSockets / live status updates:** Not implemented. Users have to refresh to see status changes.
-- **Other employee workflows and Report Portal:** Status changes, relocation, and reporting are not implemented here.
-- **Other floor plans:** Only Floor 4 has a floor-plan image and machine footprints. The sample Floors 1 and 2 still show the labelled coordinate preview.
-- **Hosting rollout:** The shared [Render API](https://rec-center-radar-api.onrender.com/api/health) is live and its Atlas-backed search was verified. It currently runs the merged US1 code; registration, the map, and Pages hosting require this feature PR to be merged, configured, and deployed. See [task #32](https://github.com/Utsav-Gowda/Rec-Center-Radar/issues/32), [task #33](https://github.com/Utsav-Gowda/Rec-Center-Radar/issues/33), and [Pages setup](docs/github-pages.md).
+| Variable | Template value | Purpose |
+|----------|----------------|---------|
+| `API_PROXY_TARGET` | `http://localhost:5000` | Where the **Vite dev server** forwards `/api` during `npm run dev` and `npm run preview`. |
+| `VITE_API_BASE_URL` | empty | API origin **built into the JavaScript bundle**. Leave empty locally. |
+| `PAGES_BASE_PATH` | `/` | Base path of the built site. CI sets `/Rec-Center-Radar/` for Pages. |
 
-## Repository Contents
+**`API_PROXY_TARGET` versus `VITE_API_BASE_URL`.** `API_PROXY_TARGET` stays inside
+Vite on your machine: the browser calls `localhost:5173/api`, and Vite forwards
+the request. It never reaches the browser and has no effect on a deployed site.
+`VITE_API_BASE_URL` is compiled into the public bundle, so the browser calls that
+origin directly and the API must allow the page's origin in `CLIENT_ORIGIN`. CI
+sets it to the Render origin when building for GitHub Pages, because a static site
+has no proxy. Anything in a `VITE_` variable is public: never put a connection
+string, password, or key in one. Both values are origins only, without `/api`.
 
-- `user-stories.md`: A list of the relevant user stories and epics for the Rec-Center Radar
-- `client/`: React frontend (UI subsystems)
-- `server/`: Express backend (router and storage subsystems)
-- `docs/`: Project documentation and diagrams
+The repository contains no real secrets. Get the shared demo `MONGODB_URI` from
+the Render service's **Environment** page if you have access, not from Git or chat.
 
-## GenAI Use
+## Data scripts and what they change
 
-All team members—Utsav Gowda, Joshua Sakolsky-Madaras, Brian Simon, Ishay
-Wirthiem, and Devin Gilson—used GenAI for boilerplate code and checking work.
+All scripts run from `server/` and use `MONGODB_URI` from `server/.env`. Check
+which database it points at first.
+
+| Command | What it does |
+|---------|--------------|
+| `npm run seed` | Creates Floor 4 if missing and adds any of the 78 seeded Floor 4 machines that are missing. Does not delete anything. |
+| `npm run seed:floor4` | Runs the same Floor 4 step as `npm run seed`. |
+| `node src/data/archiveSampleFloors.js` | One-time migration preview: reports what it would archive. Add `--apply` to run it. |
+
+**Use `npm run seed` for an initial data load, not as a migration.** It decides
+what is missing by matching machine names among the seeded (`registeredBy: 'seed'`)
+Floor 4 records. Existing machines keep their IDs, conditions, notes, and history.
+Re-running it is not neutral on a database staff have edited, though:
+
+- A seeded machine that staff deleted comes back.
+- A seeded machine that staff renamed comes back under its original name, next to
+  the renamed one.
+- Floor 4's name and floor-plan path are reset to the seed values, and any seed
+  rooms that are missing are added back.
+
+So run it once on a new database, and don't re-run it on the shared demo database
+without checking with the team. It does not version itself, so it can't replace a
+proper migration when the seed data changes.
+
+Before PR #47, `npm run seed` cleared the whole catalog and `seed:floor4` deleted
+and recreated seeded Floor 4 machines, which reset staff edits and broke audit
+references. Notes written before #47 merged on December 1, 2026 may still
+describe that behavior.
+
+`archiveSampleFloors.js` moved the original sample Floors 1 and 2, their machines,
+and their history into backup collections prefixed `floor4-directory-v1_`, in one
+transaction. It records completion, so a second run does nothing. The shared Atlas
+database has already had this migration, and a new database never needs it.
+`seedEquipment.js` (the 8-machine sample catalog) is now only a test fixture.
+
+## Commands
+
+Run from the repository root.
+
+| Command | What it does |
+|---------|--------------|
+| `npm ci --prefix server` | Install server dependencies from the lockfile |
+| `npm ci --prefix client` | Install client dependencies from the lockfile |
+| `npm start --prefix server` | Start the API |
+| `npm run dev --prefix server` | Start the API and restart on file changes |
+| `npm run seed --prefix server` | Load Floor 4 data (see above) |
+| `npm test --prefix server` | API tests on a disposable in-memory MongoDB |
+| `npm run dev --prefix client` | Start the Vite dev server on port 5173 |
+| `npm test --prefix client` | Client unit tests |
+| `npm run test:integration --prefix client` | React → HTTP API → MongoDB tests (needs both packages installed) |
+| `npm run build --prefix client` | Build the production bundle into `client/dist/` |
+| `npm run preview --prefix client` | Serve the built bundle locally |
+
+## Testing and CI
+
+Tests never touch Atlas. Server and integration tests start their own disposable
+MongoDB through `mongodb-memory-server`, which downloads a MongoDB binary the first
+time. Run all three suites and the build before opening a PR:
+
+```bash
+npm test --prefix server
+npm test --prefix client
+npm run test:integration --prefix client
+npm run build --prefix client
+```
+
+[`ci.yml`](.github/workflows/ci.yml) runs the same steps on Node 24 for every PR
+to `main` and every push to `main`. A push to `main` that passes also deploys the
+frontend to GitHub Pages.
+
+Fresh-clone verification: TODO: link the evidence from
+[#44](https://github.com/Utsav-Gowda/Rec-Center-Radar/issues/44) once it exists.
+
+## API routes
+
+| Route | Access | Behavior |
+|-------|--------|----------|
+| `GET /api/health` | Public | API and database status |
+| `GET /api/equipment` | Public | Equipment with resolved floor and room. Optional `q`, `floor`, `room`, `category`, `status`. |
+| `POST /api/equipment` | Employee | Register equipment (US7) |
+| `PATCH /api/equipment/:id/status` | Employee | Update condition and note (US5) |
+| `GET /api/floors` | Public | Floors and their rooms |
+| `GET /api/auth/config` | Public | Sign-in page settings: provider, demo password, whether demo employee mode is on |
+| `POST /api/auth/passport` | Public | Simulated Pitt Passport sign-in. Returns a session token, or 401. |
+| `GET /api/auth/session` | Signed in | The current user |
+| `PUT /api/auth/session/employee-mode` | Signed in | Turn demo employee mode on or off for this session |
+| `POST /api/auth/logout` | Public | End the session |
+| `GET /api/auth/demo` | Public | Whether demo employee mode is enabled |
+| `/api/reports`, `/api/announcements` | | Placeholders that return HTTP 501 |
+
+"Employee" means a valid `Authorization: Bearer <token>` session that the server
+treats as an employee. No session returns 401; a non-employee returns 403. The
+equipment and floor reads stay public on the API, but the client shows them only
+after sign-in.
+
+## Hosting
+
+```text
+Browser → GitHub Pages (React build) → Render (Express API) → MongoDB Atlas
+```
+
+- **Frontend:** GitHub Pages, deployed by CI after each passing push to `main`.
+- **API:** the Render web service `Rec-Center-Radar-api`, built from `server/` on
+  `main`. Render deploys separately from Pages, so check both have finished before
+  testing a new feature on the live site.
+- **Database:** MongoDB Atlas. Render's outbound IP ranges must be on the Atlas
+  access list.
+
+Render settings, environment, and Atlas networking: [shared-backend.md](docs/shared-backend.md).
+Pages settings and troubleshooting: [github-pages.md](docs/github-pages.md).
+
+## Known limitations
+
+- **No real Pitt Passport.** Sign-in is simulated. Anyone can sign in as any
+  username with the shared demo password, including a designated employee
+  username. See [Moving to real Pitt Passport](docs/sign-in.md#moving-to-real-pitt-passport).
+- **Polling, not live push.** Status changes appear within about 5 seconds while
+  the tab is visible. There are no WebSockets.
+- **Only Floor 4 is mapped.** It is the only floor with a floor plan and machine
+  footprints.
+- **Not implemented:** the Report Portal, reports and announcements APIs, and
+  equipment relocation. The `Relocation` model exists but nothing writes to it yet.
+- **Render free tier.** The API sleeps when idle, so the first request after a
+  pause can take about a minute and misses the 1.5-second search target.
+
+## Further documentation
+
+| Document | Covers |
+|----------|--------|
+| [docs/equipment-search.md](docs/equipment-search.md) | US1 search API, tests, and performance checks |
+| [docs/floor-map.md](docs/floor-map.md) | US2 floor map and Floor 4 data |
+| [docs/equipment-registration.md](docs/equipment-registration.md) | US7 registration and validation |
+| [docs/sign-in.md](docs/sign-in.md) | US6 simulated Pitt Passport and sessions |
+| [docs/shared-backend.md](docs/shared-backend.md) | Render API, Atlas networking, shared-API frontend |
+| [docs/github-pages.md](docs/github-pages.md) | Pages deployment and troubleshooting |
+| [docs/README.md](docs/README.md) | Diagram files and their status |
+| [user-stories.md](user-stories.md) | User stories and epics |
+
+## Team and contributions
+
+TODO (team): each member confirms or corrects their row. The second column lists
+only work merged to `main`, taken from git history; add reviews, testing, design,
+diagrams, and other work that doesn't show up as commits.
+
+| Name | GitHub | Merged work on `main` (from git history) | Contributions (confirmed by member) |
+|------|--------|-------------------------------------------|-------------------------------------|
+| Utsav Gowda | [@Utsav-Gowda](https://github.com/Utsav-Gowda) | Repository and subsystem skeleton; user stories; GitHub Actions CI; US4 condition disclaimer and verification details; US5 status updates; legacy cleanup (#48) | TODO |
+| Joshua Sakolsky-Madaras | [@JSakMad](https://github.com/JSakMad) | MongoDB Atlas connection and initial schemas; US1 search; US7 registration and Pages deployment; client restructure and deliverable docs; Floor 4 directory redesign (#47) | TODO |
+| Brian Simon | [@Br1anSimon](https://github.com/Br1anSimon) | US2 floor map (#37); README revisions | TODO |
+| Ishay Wirthiem | [@IshayWir](https://github.com/IshayWir) | React client skeleton; equipment list, status badges, responsive CSS; US3 filters (#38); CI MongoDB download fix (#39); story import script | TODO |
+| Devin Gilson | [@dggilson](https://github.com/dggilson) | Initial Express server, routers, and seed script; US6 simulated Pitt Passport sign-in (#41); user stories | TODO |
+
+## GenAI use
+
+TODO (team): each member writes their own disclosure, covering which tools they
+used and for what.
+
+| Name | GenAI disclosure |
+|------|------------------|
+| Utsav Gowda | TODO |
+| Joshua Sakolsky-Madaras | TODO |
+| Brian Simon | TODO |
+| Ishay Wirthiem | TODO |
+| Devin Gilson | TODO: for example, "Used Claude (Anthropic) to draft the US6 sign-in implementation and tests, which I reviewed, ran, and fixed; and to draft this README revision." |

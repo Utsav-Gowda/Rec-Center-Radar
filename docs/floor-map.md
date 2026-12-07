@@ -1,8 +1,8 @@
 # US2: View equipment location on floor map
 
 Issue: [#3](https://github.com/Utsav-Gowda/Rec-Center-Radar/issues/3), under
-[E1](https://github.com/Utsav-Gowda/Rec-Center-Radar/issues/1). Branch:
-`feature/us2-floor-map`. Builds on the map foundation added with US7.
+[E1](https://github.com/Utsav-Gowda/Rec-Center-Radar/issues/1). Merged in PR #37,
+building on the map foundation added with US7.
 
 ## What a user sees
 
@@ -54,7 +54,7 @@ the integration test keep their fixed 8-item catalog.
 
 ## Loading the data
 
-From `server/`, run `npm run seed` or `npm run seed:floor4` to add missing seeded machines. Both commands preserve existing machine IDs, conditions, notes and inspection history. The demo catalog contains Floor 4 only.
+From `server/`, run `npm run seed` or `npm run seed:floor4`. Both create Floor 4 if needed and add any seeded machines that are missing, keeping existing machine IDs, conditions, notes, and history. They are meant for an initial load: re-running them restores seeded machines that staff deleted or renamed, and resets Floor 4's name and plan path. See [what the data scripts change](../README.md#data-scripts-and-what-they-change). The demo catalog contains Floor 4 only.
 
 Existing installations with both original sample floors can preview the one-time migration with `node src/data/archiveSampleFloors.js`. The approved catalog uses `--apply` to archive the original floor, machine and linked history documents in collections prefixed with `floor4-directory-v1_` inside one transaction. A completion record makes a retry safe. The shared Atlas database already has this migration.
 

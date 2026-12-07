@@ -1,40 +1,34 @@
-# Shared Render API and local frontends
+# Shared Render API and Atlas database
 
-Related task: [#32](https://github.com/Utsav-Gowda/Rec-Center-Radar/issues/32).
-Target workspace: **My Workspace**. The service
-[Rec-Center-Radar-api](https://dashboard.render.com/web/srv-dbtj80dbedkc7381864g)
-is live at `https://rec-center-radar-api.onrender.com`.
-
-Verified November 16, 2026: `/api/health` returned HTTP 200 with API status `ok`
-and database status `connected`. Equipment listing and all three search fields
-worked through Render and a local Vite proxy. The local API and Render returned
-the same nine equipment IDs, confirming they read the same Atlas catalog.
-
-The deployed commit is currently `05975b9` on `main` (US1). The uncommitted US7
-registration/map work is **not deployed**: `/api/auth/demo` currently returns 501
-and `/api/floors` returns 404 on Render. Those routes become available after the
-new feature PR is merged and Render finishes deploying it.
+The live API is the Render web service **Rec-Center-Radar-api** at
+`https://rec-center-radar-api.onrender.com`. It reads and writes the shared
+MongoDB Atlas demo database. The live frontend on GitHub Pages and any teammate
+running the client with `API_PROXY_TARGET` pointed at Render all use this API.
 
 ```text
-Teammate's browser → local Vite /api proxy → shared Render Express API → Atlas
+Pages site, or local Vite proxy → Render (Express API) → Atlas (shared demo database)
 ```
 
-Teammates use the same API origin and database to share saved equipment. A new
-save is visible in the registering tab immediately; other tabs/machines use
-**Refresh equipment**, **Refresh map**, or another search. This is shared
-persistence, not WebSocket/live push synchronization.
+Related tasks: [#32](https://github.com/Utsav-Gowda/Rec-Center-Radar/issues/32)
+(Render) and [#33](https://github.com/Utsav-Gowda/Rec-Center-Radar/issues/33) (Pages).
 
-## 1. Deploy new features through review
+## Check what Render is running
 
-The deployable code must first be committed by its author on
-`feature/equipment-registration`, opened as a PR to `main`, receive the required
-teammate review, and pass CI. Nothing needs to be committed directly to main.
-The source for the Render service will be `main`.
+Render deploys `main`, separately from Pages. After a merge, wait for both. Then:
 
-## 2. Render service settings
+| URL | Expect |
+|-----|--------|
+| `/api/health` | HTTP 200, `"status": "ok"`, `"database": "connected"` |
+| `/api/auth/config` | JSON with `"provider": "mock-pitt-passport"`. A 404 means Render is running code from before US6 (#41). |
+| `/api/equipment` | The shared catalog |
 
-The existing service uses these settings. For a replacement service, choose
-**New → Web Service** in **My Workspace** and configure the same values:
+If a route that exists on `main` returns 404 or 501, open the service's **Events**
+page in Render and check which commit is live.
+
+## Render service settings
+
+Use these values for the existing service, or for a replacement created with
+**New → Web Service**:
 
 | Setting | Value |
 |---------|-------|
@@ -44,99 +38,74 @@ The existing service uses these settings. For a replacement service, choose
 | Root directory | `server` |
 | Build command | `npm ci --omit=dev` |
 | Start command | `npm start` |
-| Health check | `/api/health` |
-| Region | Choose a region close to the Atlas cluster |
-| Auto-deploy | On Commit; optionally After CI Checks Pass once this PR's main-push CI is merged |
+| Health check path | `/api/health` |
+| Region | Close to the Atlas cluster |
+| Auto-deploy | **On Commit**, or **After CI Checks Pass** (CI runs on `main` pushes) |
 
-This PR adds CI for both PRs and `main` pushes. After it is merged, Render can
-use **After CI Checks Pass** for commits on `main`. Until then, the older
-PR-only workflow cannot supply main-commit checks. Keep PR review/required checks
-enforced on GitHub. Pages and Render deploy independently; wait for both hosts
-to finish before testing new frontend/API features together.
+Render's build and start commands never run a data script.
 
-See [Render monorepo configuration](https://render.com/docs/monorepo-support)
-and [deploy triggers](https://render.com/docs/deploys).
+## Environment
 
-## 3. Set the API environment
-
-Use the service's **Environment** page:
+On the service's **Environment** page:
 
 | Variable | Value |
 |----------|-------|
-| `MONGODB_URI` | Atlas connection string, including the explicit shared demo database name |
+| `MONGODB_URI` | Atlas connection string with the explicit shared demo database name in the path. **Secret.** |
 | `NODE_ENV` | `production` |
 | `NODE_VERSION` | `24` |
 | `CLIENT_ORIGIN` | `http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,https://utsav-gowda.github.io` |
-| `DEMO_EMPLOYEE_MODE` | `true` only for the dedicated sprint demo database; otherwise `false` |
+| `MOCK_PASSPORT_PASSWORD` | The demo password the sign-in page shows, e.g. `pittdemo` |
+| `EMPLOYEE_USERNAMES` | Usernames that always get employee tools, e.g. `emp100` |
+| `DEMO_EMPLOYEE_MODE` | `true` to let any signed-in visitor turn on employee tools for the class demo |
 
-Use the actual Atlas database credentials in Render's secret configuration. Do
-not put them in client files, Git, chat, or frontend environment variables.
-Render supplies `PORT`; the API binds to `0.0.0.0` on that port. You do not need
-another MongoDB database service on Render or a persistent disk for Atlas data.
-The deployment commands do not run the destructive seed script.
+Keep `MONGODB_URI` in Render's environment only, never in Git, chat, client files,
+or any `VITE_` variable. Render supplies `PORT`.
 
-Demo mode allows anyone reaching the API to select the demo employee role. It
-is explicitly a proof of concept rather than authentication. Disable it before
-using the API for actual employee permissions and integrate US6 first.
+Both `EMPLOYEE_USERNAMES` and `DEMO_EMPLOYEE_MODE` give demo access, not real
+employee authorization: the simulated Pitt Passport lets anyone sign in as any
+username. See [sign-in.md](sign-in.md).
 
-## 4. Allow Render through Atlas networking
+## Atlas network access
 
-When setting up or updating Atlas network access, open the service's **Connect → Outbound** tab and copy **all** its outbound
-IP ranges. Add those ranges to the Atlas project's IP access list. Whitelisting
-your laptop's IP does not allow Render to connect. Then deploy/redeploy and wait
-for Render to mark the service live.
+Render connects from its own outbound IP ranges, not from your laptop. Open the
+service's **Connect → Outbound** tab, copy **all** the ranges, and add them to the
+Atlas project's **Network Access** list. Then redeploy and check `/api/health`.
 
-Open the actual service URL plus `/api/health`. Expect HTTP 200 with
-`"status": "ok"` and `"database": "connected"`. `/api/auth/demo` should report
-the intended demo flag once the US7 code is deployed. `/api/equipment` should
-return the shared catalog. Keep task #32 open until the new deployment's
-capability and registration flow are also verified.
+References: [Render outbound IPs](https://render.com/docs/outbound-ip-addresses),
+[Render environment variables](https://render.com/docs/configure-environment-variables),
+[Render monorepo support](https://render.com/docs/monorepo-support).
 
-References: [Render outbound IP ranges](https://render.com/docs/outbound-ip-addresses),
-[environment variables](https://render.com/docs/configure-environment-variables).
-
-## 5. Point each local frontend at the API
-
-From the repository root, run:
+## Run a local frontend against Render
 
 ```bash
 npm ci --prefix client
 API_PROXY_TARGET=https://rec-center-radar-api.onrender.com npm run dev --prefix client
 ```
 
-Do not append `/api` to the Render origin.
-Alternatively, copy `client/.env.example` to ignored `client/.env.local` if that
-file does not already exist, set `API_PROXY_TARGET` there, and run the usual
-`npm run dev --prefix client`. Restart Vite after changing the target.
+Or set `API_PROXY_TARGET` in `client/.env.local` (copied from
+`client/.env.example`) and run `npm run dev --prefix client`. Use the origin
+without `/api`, and restart Vite after changing it. Frontend-only work needs no
+Atlas credentials or IP allowlisting, because Vite forwards `/api` to Render
+from your machine.
 
-The proxy works in both Vite development and `npm run preview` when
-`VITE_API_BASE_URL` is empty. This server-side Vite setting is not embedded in
-React, and it is not a place for MongoDB secrets. The GitHub Pages build instead
-uses `VITE_API_BASE_URL` to call Render directly. See [Pages setup](github-pages.md)
-for the one-time GitHub settings and Render browser-origin configuration.
-
-Frontend-only developers need no local API, Atlas credentials, or personal IP
-allowlisting. Backend developers can target `http://localhost:5000` instead.
-
-To run the Render-backed frontend alongside an existing frontend on port 5173:
+To run it next to another frontend already on port 5173:
 
 ```bash
 API_PROXY_TARGET=https://rec-center-radar-api.onrender.com npm run dev --prefix client -- --host 127.0.0.1 --port 5174 --strictPort
 ```
 
-Open `http://127.0.0.1:5174`. Search works on the current live API. Until the US7
-PR is deployed, the role toggle is unavailable and the new map panel reports
-that its data cannot be loaded. Continue testing those new features against the
-local API in the meantime.
+Changes you make this way go to the shared demo database.
 
-## 6. Verify sharing
+## Check that data is shared
 
-On machine A, select the demo employee role and register a uniquely named
-machine. On machine B, search for that name or use the refresh buttons. Confirm
-that its name, category, floor, room, and map position match. This checks shared
-API/database configuration rather than relying on a browser's local state.
+On one machine, register a uniquely named machine as an employee. On a second
+machine, search for it. It appears without a manual refresh, because the equipment
+list polls the API every 4 seconds while the tab is visible; **Refresh equipment**
+fetches immediately. This confirms both clients share the API and database. It is
+polling, not a live push.
 
-Render Free services sleep after idle periods and can take around a minute to
-resume. Cold-start requests will not meet the 1.5-second search target; use an
-always-on paid instance if that target must hold consistently.
-[Render Free behavior](https://render.com/docs/free#spinning-down-on-idle).
+## Render free tier
+
+Free services sleep when idle and take about a minute to wake. Requests during a
+cold start miss the 1.5-second search target. See
+[Render free instances](https://render.com/docs/free#spinning-down-on-idle).
